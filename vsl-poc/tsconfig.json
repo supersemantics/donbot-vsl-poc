@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["*.ts", "policy/**/*.ts", "goals/goals.ts"],
+  "exclude": ["fixtures/**", "goals/*/**"]
+}

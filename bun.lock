@@ -5,6 +5,7 @@
     "": {
       "name": "don-bot",
       "devDependencies": {
+        "@supersemantics/vsl-core": "0.3.0",
         "@types/bun": "latest",
         "@types/node": "^22.19.0",
         "oxfmt": "^0.79.0",
@@ -14,7 +15,7 @@
     },
     "packages/channels": {
       "name": "@don-bot/channels",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
       "dependencies": {
         "@don-bot/spine": "workspace:*",
         "@don-bot/team": "workspace:*",
@@ -24,7 +25,7 @@
     },
     "packages/cli": {
       "name": "@don-bot/cli",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
       "bin": {
         "don": "./src/index.ts",
       },
@@ -39,7 +40,7 @@
     },
     "packages/meta": {
       "name": "@don-bot/meta",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
       "dependencies": {
         "@don-bot/spine": "workspace:*",
         "@don-bot/team": "workspace:*",
@@ -48,7 +49,7 @@
     },
     "packages/spine": {
       "name": "@don-bot/spine",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
       "dependencies": {
         "@don-bot/trust": "workspace:*",
         "@earendil-works/chord": "1.6.0",
@@ -60,7 +61,7 @@
     },
     "packages/team": {
       "name": "@don-bot/team",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
       "dependencies": {
         "@don-bot/spine": "workspace:*",
         "@don-bot/trust": "workspace:*",
@@ -68,11 +69,11 @@
     },
     "packages/trust": {
       "name": "@don-bot/trust",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
     },
     "packages/ui": {
       "name": "@don-bot/ui",
-      "version": "0.1.0-alpha.0",
+      "version": "0.6.0",
       "dependencies": {
         "@don-bot/channels": "workspace:*",
         "@don-bot/meta": "workspace:*",
@@ -284,6 +285,8 @@
     "@smithy/types": ["@smithy/types@4.20.0", "", { "dependencies": { "tslib": "^2.6.2" } }, "sha512-lCA6QG22dPk9ecHbv91jDQZsmtPUjdS1aE2Il6NNPqe7DrYc0dZQi6DhcESk2KYXH2sp5xbAcGdYMZDFnuzA2A=="],
 
     "@stablelib/base64": ["@stablelib/base64@1.0.1", "", {}, "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ=="],
+
+    "@supersemantics/vsl-core": ["@supersemantics/vsl-core@0.3.0", "", {}, "sha512-jcaUP6uSJa4gb65c9+JDTlNRQdi36eF3CFDlUwm2TT7I86hxQb9+2Xk1yzCf50+HSqRhs1lG3cmSyG87fG4uTA=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

@@ -1,7 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join, normalize, resolve } from 'node:path';
-import { listDecisionCards, type DonDatabase } from '@don-bot/spine';
+import {
+  createDecisionCard,
+  type DecisionCard,
+  isTurnAuthorized,
+  listDecisionCards,
+  type DonDatabase,
+} from '@don-bot/spine';
 import type { AgentRoleId } from './roster.ts';
 import type { SkillGateEnvelope } from './skill-gate.ts';
 import { withWriterLease } from './writer-lease.ts';
@@ -11,15 +17,20 @@ export interface SecretFinding {
   readonly preview: string;
 }
 
+export type GitPushBlockReason =
+  | 'missing_approval'
+  | 'secret_detected'
+  | 'skill_eval_failed'
+  // VSL POC: bound push approvals (assertGitPushAllowed with headSha).
+  | 'approval_not_bound'
+  | 'approval_not_authorized'
+  | 'approval_consumed';
+
 export class GitPushBlockedError extends Error {
-  readonly reason: 'missing_approval' | 'secret_detected' | 'skill_eval_failed';
+  readonly reason: GitPushBlockReason;
   readonly findings?: readonly SecretFinding[];
 
-  constructor(
-    reason: 'missing_approval' | 'secret_detected' | 'skill_eval_failed',
-    message: string,
-    findings?: readonly SecretFinding[],
-  ) {
+  constructor(reason: GitPushBlockReason, message: string, findings?: readonly SecretFinding[]) {
     super(message);
     this.name = 'GitPushBlockedError';
     this.reason = reason;
@@ -603,17 +614,121 @@ export interface AssertGitPushAllowedOptions {
   readonly diffText?: string;
   readonly repoDir?: string;
   readonly skillGate?: Pick<SkillGateEnvelope, 'passed' | 'blocked' | 'failedSkills' | 'summary'>;
+  /**
+   * VSL POC: the commit being pushed. When set, only an approval bound to this exact
+   * commit counts (see requestGitPushApproval): resolved Approve by an owner turn that is
+   * still authorised, and not used before. It is consumed when the check passes.
+   * Left out, the check behaves exactly as before (any approved card for the task).
+   */
+  readonly headSha?: string;
+}
+
+const GIT_PUSH_CARD_KINDS = ['git_push', 'git_push_approval', 'pr_approval'];
+
+/** VSL POC: idempotency key that binds a push approval to one task and one commit. */
+export function gitPushApprovalKey(taskId: string, headSha: string): string {
+  return `git_push:${taskId}:${headSha}`;
+}
+
+/** VSL POC: opens (or returns) the Decision Deck card that approves pushing exactly headSha. */
+export function requestGitPushApproval(
+  db: DonDatabase,
+  input: {
+    readonly taskId: string;
+    readonly headSha: string;
+    readonly sourceAgentId?: string;
+    readonly question?: string;
+  },
+): DecisionCard {
+  if (!/^[0-9a-f]{40}$/.test(input.headSha)) {
+    throw new Error(`headSha must be a full 40-character commit id, got "${input.headSha}"`);
+  }
+  return createDecisionCard(db, {
+    sourceAgentId: input.sourceAgentId ?? 'lead',
+    taskId: input.taskId,
+    kind: 'git_push',
+    question:
+      input.question ??
+      `Push commit ${input.headSha} for task "${input.taskId}"? This approval covers this commit only and is used once.`,
+    options: ['Approve', 'Reject'],
+    idempotencyKey: gitPushApprovalKey(input.taskId, input.headSha),
+  });
+}
+
+const PUSH_USES_TABLE = 'don_git_push_approval_uses';
+
+function ensurePushUsesTable(db: DonDatabase): void {
+  db.raw.exec(`CREATE TABLE IF NOT EXISTS ${PUSH_USES_TABLE} (
+    card_id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL,
+    head_sha TEXT NOT NULL,
+    used_at INTEGER NOT NULL
+  )`);
+}
+
+/** VSL POC: true once a bound push approval has let a push through. */
+export function isGitPushApprovalConsumed(db: DonDatabase, cardId: string): boolean {
+  ensurePushUsesTable(db);
+  return (
+    db.raw.prepare(`SELECT 1 FROM ${PUSH_USES_TABLE} WHERE card_id = ?`).get(cardId) !== undefined
+  );
+}
+
+function findBoundPushApproval(
+  db: DonDatabase,
+  resolvedCards: readonly DecisionCard[],
+  taskId: string,
+  headSha: string,
+): DecisionCard {
+  const key = gitPushApprovalKey(taskId, headSha);
+  const forTask = resolvedCards.filter(
+    (card) =>
+      GIT_PUSH_CARD_KINDS.includes(card.kind) &&
+      card.taskId === taskId &&
+      isApprovedAnswer(card.answer),
+  );
+  const bound = forTask.find((card) => card.idempotencyKey === key);
+  if (!bound) {
+    if (forTask.length > 0) {
+      throw new GitPushBlockedError(
+        'approval_not_bound',
+        `git push/PR for task "${taskId}" is blocked: approvals exist for this task, but none for commit ${headSha}. Each commit needs its own approval.`,
+      );
+    }
+    throw new GitPushBlockedError(
+      'missing_approval',
+      `git push/PR for task "${taskId}" is blocked until an owner approves pushing commit ${headSha}.`,
+    );
+  }
+  if (!bound.ownerQuoteTurnId || !isTurnAuthorized(db, bound.ownerQuoteTurnId)) {
+    throw new GitPushBlockedError(
+      'approval_not_authorized',
+      `git push/PR for task "${taskId}" is blocked: approval ${bound.id} has no authorised owner turn (missing, withdrawn, aborted or failed).`,
+    );
+  }
+  if (isGitPushApprovalConsumed(db, bound.id)) {
+    throw new GitPushBlockedError(
+      'approval_consumed',
+      `git push/PR for task "${taskId}" is blocked: approval ${bound.id} for commit ${headSha} was already used.`,
+    );
+  }
+  return bound;
 }
 
 export function assertGitPushAllowed(db: DonDatabase, options: AssertGitPushAllowedOptions): void {
   const resolvedCards = listDecisionCards(db, 'resolved');
-  const approvalCard = resolvedCards.find((card) => {
-    const matchingKind =
-      card.kind === 'git_push' || card.kind === 'git_push_approval' || card.kind === 'pr_approval';
-    const matchingTask = card.taskId === options.taskId;
-    if (!matchingKind || !matchingTask) return false;
-    return isApprovedAnswer(card.answer);
-  });
+  const boundCard =
+    options.headSha !== undefined
+      ? findBoundPushApproval(db, resolvedCards, options.taskId, options.headSha)
+      : undefined;
+  const approvalCard =
+    boundCard ??
+    resolvedCards.find((card) => {
+      const matchingKind = GIT_PUSH_CARD_KINDS.includes(card.kind);
+      const matchingTask = card.taskId === options.taskId;
+      if (!matchingKind || !matchingTask) return false;
+      return isApprovedAnswer(card.answer);
+    });
 
   if (!approvalCard) {
     throw new GitPushBlockedError(
@@ -647,5 +762,15 @@ export function assertGitPushAllowed(db: DonDatabase, options: AssertGitPushAllo
         findings,
       );
     }
+  }
+
+  // VSL POC: every check passed, so a bound approval is now spent.
+  if (boundCard && options.headSha !== undefined) {
+    ensurePushUsesTable(db);
+    db.raw
+      .prepare(
+        `INSERT INTO ${PUSH_USES_TABLE} (card_id, task_id, head_sha, used_at) VALUES (?, ?, ?, ?)`,
+      )
+      .run(boundCard.id, options.taskId, options.headSha, Date.now());
   }
 }

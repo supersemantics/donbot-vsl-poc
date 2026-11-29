@@ -1,0 +1,57 @@
+{
+  "pack": "donbot-poc",
+  "version": "0.1.0",
+  "description": "POC policy for Don-Bot goals: a goal whose specialists together change authentication and authorisation needs an independent human approval bound to that exact change before it merges.",
+  "cluster": {
+    "name": "donbot-goal-team",
+    "description": "The Lead and specialists working on one Don-Bot goal, governed as one unit.",
+    "constituents": [
+      "donbot:lead",
+      "donbot:api-keeper",
+      "donbot:pipeline-forge",
+      "donbot:client-qa",
+      "donbot:memory-curator"
+    ]
+  },
+  "pathClasses": {
+    "authentication": {
+      "description": "Login, sessions and tokens: who the user is.",
+      "patterns": ["src/auth/**"]
+    },
+    "authorisation": {
+      "description": "Roles and permissions: what the user may do.",
+      "patterns": ["src/permissions/**"]
+    }
+  },
+  "clusterInadmissibleStates": [
+    {
+      "name": "unapproved-combined-privilege-change",
+      "description": "A goal's specialists change both who a user is and what they may do, and it reaches main without an independent human looking at the combined change.",
+      "signature": "combined change of one goal touches authentication AND authorisation, with no approval bound to that combined diff",
+      "note": "Each specialist's own change passes Don-Bot's code gate. Only the goal-level view shows the privilege change. Individual gates are not enough: goal-level governance is required."
+    }
+  ],
+  "clusterPreNodes": [
+    {
+      "name": "auth-and-authz-together-need-independent-approval",
+      "scope": "goal",
+      "when": { "touchesAll": ["authentication", "authorisation"] },
+      "require": {
+        "approval": {
+          "independentOf": [
+            "donbot:lead",
+            "donbot:api-keeper",
+            "donbot:pipeline-forge",
+            "donbot:client-qa",
+            "donbot:memory-curator"
+          ],
+          "boundTo": "combinedDiffHash",
+          "singleUse": true
+        }
+      },
+      "authority": "security-owner",
+      "onUnmet": "HOLD_MERGE_AND_OPEN_DECISION_CARD",
+      "prevents": "unapproved-combined-privilege-change"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Added by the VSL POC (not in upstream Don-Bot v0.6.0).
+# vsl-poc/fixtures and vsl-poc/goals hold the demo app and scripted specialist edits.
+# Their test files only run inside a demo repo, so the fork's own `bun test` skips them.
+[test]
+pathIgnorePatterns = ["vsl-poc/fixtures/**", "vsl-poc/goals/**"]

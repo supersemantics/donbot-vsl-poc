@@ -25,6 +25,7 @@
     "check": "bun run typecheck && bun run lint && bun run fmt:check && bun test"
   },
   "devDependencies": {
+    "@supersemantics/vsl-core": "0.3.0",
     "@types/bun": "latest",
     "@types/node": "^22.19.0",
     "oxfmt": "^0.79.0",
