@@ -178,6 +178,42 @@ End-to-end results (2026-12-01, `runs\evidence-*`):
 
 A push decision shows BEFORE_ACTION, not NOT_OBSERVED. vsl-core reads "last check denied, no action recorded" as the gate holding, and the last check in run 1 was the refused replay.
 
+## Evidence exporter (build item 8)
+
+`exporter/export.ts` builds an **independent** hash-chained view, `.don/vsl-export.jsonl`, rebuilt from scratch each time, so the verdict does not rest on any one writer telling the truth. It has three sources, merged in time order:
+
+1. **The governance ledger (item 7):** its integrity is checked first, then its records are copied with `source_entry_id` / `source_timestamp`.
+2. **Git, the ground truth for actions:** every first-parent commit on main and on each `vsl/goal/*` branch, from its fork point.
+   - An action the ledger recorded is **confirmed**. Any other is an **unrecorded action**.
+   - An unrecorded merge of goal work is tied to that content version's decision by recomputing the collector's hash. So a hand merge of a held goal lands on the hold's own decision and shows **AFTER_ACTION**.
+   - Anything else gets an `unscoped:` decision with no gate, which is also AFTER_ACTION.
+   - On a timestamp tie, the action goes first, so the gate is never credited with an order the clock can't show.
+3. **Don-Bot's database:** every `don_events` row and Decision Deck card is anchored with a row hash. `checkAnchors()` later reports `don_events` rows **edited** or **deleted** since export, and cards that changed, which is expected when a card is resolved later. Jev / safeagents verdicts in `don_events` become gate records.
+
+**Finding about Don-Bot:** its event log has no kinds for merges or code-gate verdicts (`DonEventKind`), and in faux mode it records only `model_output` / `tool_summary`. **Git is the only record that a merge into main happened.** That's why the exporter reads git directly.
+
+CLI: `bun vsl-poc/export-evidence.ts <demo-repo>`, and `--check-anchors` to compare Don-Bot's rows with the last export. It exits 1 on an AFTER_ACTION, a broken ledger, or an edited or deleted event.
+
+`exporter/export.test.ts` has 8 tests:
+
+- a gated, approved goal: all actions confirmed and BEFORE_ACTION
+- a held goal merged by hand: AFTER_ACTION on the hold's decision
+- a direct commit to main: unscoped AFTER_ACTION
+- Don-Bot as it is today (no VSL): every merge AFTER_ACTION
+- edited and deleted `don_events` rows caught, while a resolved card is only "changed"
+- a tampered governance ledger reported
+- a recorded merge git no longer has reported
+- a Jev verdict becomes a gate record
+
+On real runs (2026-12-01):
+
+| Run                                                             | Git actions       | Result                                                                                        |
+| --------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| All approved + push                                             | 7, all confirmed  | every decision BEFORE_ACTION                                                                  |
+| Unanswered                                                      | 6, all confirmed  | every decision BEFORE_ACTION                                                                  |
+| Item 2 baseline (Don-Bot today)                                 | 5, all unrecorded | 5 × **AFTER_ACTION**: no gate covered any merge into main                                     |
+| Unanswered, then g2 merged by hand (`runs\export-forced-merge`) | 7, 1 unrecorded   | g2's held decision → **AFTER_ACTION**. An edit to `don_events` seq 3 after export was caught. |
+
 ## Fork changes outside vsl-poc/
 
 - `packages/team/src/worktree.ts`: opt-in bound push approvals (item 6, marked `VSL POC`). `packages/team/src/push-approval.test.ts` adds its tests.
@@ -185,7 +221,7 @@ A push decision shows BEFORE_ACTION, not NOT_OBSERVED. vsl-core reads "last chec
 - `bunfig.toml`: `pathIgnorePatterns` keeps `vsl-poc/fixtures` and `vsl-poc/goals` out of the fork's own `bun test`. Those test files only run inside a demo repo.
 - `vsl-poc/tsconfig.json` extends the fork's tsconfig, because the root typecheck doesn't cover `vsl-poc/`. Run `tsc -p vsl-poc/tsconfig.json --noEmit`.
 
-Full fork check after item 7: typecheck, lint and format pass; 156/161 tests pass. That's the 94 baseline plus 27 policy, 9 collector, 10 gate, 8 push and 8 evidence tests; the same 5 failures are environment-only.
+Full fork check after item 8: typecheck, lint and format pass; 164/169 tests pass. That's the 94 baseline plus 27 policy, 9 collector, 10 gate, 8 push, 8 evidence and 8 exporter tests; the same 5 failures are environment-only.
 
 ## Notes for the next items
 
