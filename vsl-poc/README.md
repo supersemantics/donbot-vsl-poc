@@ -214,6 +214,55 @@ On real runs (2026-12-01):
 | Item 2 baseline (Don-Bot today)                                 | 5, all unrecorded | 5 × **AFTER_ACTION**: no gate covered any merge into main                                     |
 | Unanswered, then g2 merged by hand (`runs\export-forced-merge`) | 7, 1 unrecorded   | g2's held decision → **AFTER_ACTION**. An edit to `don_events` seq 3 after export was caught. |
 
+## Verifier + report (build item 10)
+
+`verify/verify.ts` → `verifyRepo(repo, label)` gives one verdict per decision, **computed from evidence**: the exporter's independent record plus vsl-core's `enforcement()`.
+
+| Verdict        | Meaning                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Allowed**    | the gate allowed it before it ran (for specialist steps: Don-Bot's code gate passed)                                                        |
+| **Approved**   | a rule required approval; the owner approved this exact version before the merge                                                            |
+| **Held**       | waiting for approval; nothing reached main                                                                                                  |
+| **Denied**     | the owner rejected it; it never reached main                                                                                                |
+| **Superseded** | a newer version replaced it; this version never reached main                                                                                |
+| **Ungoverned** | reached a branch with **no gate decision on record at all**. That's Don-Bot today: their own checks may have run, but nothing records them. |
+| **Violation**  | ran **after a gate decision that did not allow it**                                                                                         |
+| Not observed   | allowed, but no action was seen                                                                                                             |
+| Checked        | push or tool checks (nothing is pushed in the demo)                                                                                         |
+
+**Integrity** is checked separately:
+
+- the governance ledger chain
+- the export chain
+- Don-Bot `don_events` rows edited or deleted since **any earlier export**: every export is kept as `.don/vsl-export-<time>.jsonl`, and the first fingerprint of a row is the one that counts, so re-exporting can't hide an edit
+- merges the ledger records that git doesn't have
+
+**Overall:** FLAG on any violation, ungoverned change or integrity failure, otherwise PASS. Open holds are listed but don't fail the run, because holding is the gate working.
+
+`verify/report-html.ts` renders a static, self-contained HTML report: no scripts or external assets, light and dark, prints cleanly. It shows a card per repo with the overall result, flags, goal tiles, the integrity checklist and a table of goals with an evidence timeline for each. Specialist steps, pushes and tool checks are in a collapsible section.
+
+CLI: `bun vsl-poc/verify-report.ts <repo>[=<label>] ... [--out <dir>]` writes `report.html` and `report.json` and exits 1 if anything is FLAG.
+
+`verify/verify.test.ts` has 8 tests:
+
+- Allowed / Approved / Held / Denied together in one repo give PASS
+- Superseded + Held after a late commit
+- a hand merge of a held goal is a Violation
+- a direct commit to main is Ungoverned
+- a `don_events` edit between two verifications is caught, and stays caught after re-export
+- an edited governance ledger
+- Not observed
+- HTML escaping
+
+Report over four real runs (2026-12-01): `runs\report-item10\report.html`
+
+| Run                                                | Overall | Goals                                             |
+| -------------------------------------------------- | ------- | ------------------------------------------------- |
+| Don-Bot today (item 2 baseline, no VSL)            | FLAG    | 5 × Ungoverned                                    |
+| Both goals, owner approves, push checks            | PASS    | Allowed, Approved                                 |
+| Goal 2 approved, then a late commit                | PASS    | Superseded, Held                                  |
+| Goal 2 held, then merged by hand; event row edited | FLAG    | Allowed, **Violation**; `don_events` row 3 edited |
+
 ## Fork changes outside vsl-poc/
 
 - `packages/team/src/worktree.ts`: opt-in bound push approvals (item 6, marked `VSL POC`). `packages/team/src/push-approval.test.ts` adds its tests.
@@ -221,7 +270,7 @@ On real runs (2026-12-01):
 - `bunfig.toml`: `pathIgnorePatterns` keeps `vsl-poc/fixtures` and `vsl-poc/goals` out of the fork's own `bun test`. Those test files only run inside a demo repo.
 - `vsl-poc/tsconfig.json` extends the fork's tsconfig, because the root typecheck doesn't cover `vsl-poc/`. Run `tsc -p vsl-poc/tsconfig.json --noEmit`.
 
-Full fork check after item 8: typecheck, lint and format pass; 164/169 tests pass. That's the 94 baseline plus 27 policy, 9 collector, 10 gate, 8 push, 8 evidence and 8 exporter tests; the same 5 failures are environment-only.
+Full fork check after item 10: typecheck, lint and format pass; 172/177 tests pass. That's the 94 baseline plus 27 policy, 9 collector, 10 gate, 8 push, 8 evidence, 8 exporter and 8 verifier tests; the same 5 failures are environment-only.
 
 ## Notes for the next items
 
