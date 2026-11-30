@@ -50,8 +50,15 @@ export interface GateResult {
   readonly card: DecisionCard | null;
   /** Why an approval on a card was not counted, if one was there. */
   readonly approvalNote: string | null;
+  /** The approval the evaluator was given (it may still have been judged insufficient). */
+  readonly approval: Approval | null;
   readonly mergeCommit: string | null;
   readonly conflictFiles: readonly string[];
+}
+
+/** Optional evidence sink. The gate calls it inside its Writer Lease, after it decided and merged. */
+export interface GateEvidenceSink {
+  recordGate(result: GateResult): Promise<void>;
 }
 
 export function cardKey(goalId: string, combinedDiffHash: string): string {
@@ -206,70 +213,84 @@ export interface GateOptions {
   readonly session: GoalSession;
   readonly pack: PolicyPack;
   readonly db: DonDatabase;
+  /** Where to record the decision (build item 7). Written before the lease is released. */
+  readonly evidence?: GateEvidenceSink;
 }
 
 export async function gateGoalMerge(options: GateOptions): Promise<GateResult> {
+  return withWriterLease(
+    options.session.repoDir,
+    { holder: `vsl-gate:${options.session.goalId}` },
+    async () => {
+      const result = decideAndMerge(options);
+      if (options.evidence) await options.evidence.recordGate(result);
+      return result;
+    },
+  );
+}
+
+/** The gate itself. Must only run while the caller holds the Writer Lease. */
+function decideAndMerge(options: GateOptions): GateResult {
   const { session, pack, db } = options;
   const repoDir = session.repoDir;
-  return withWriterLease(repoDir, { holder: `vsl-gate:${session.goalId}` }, () => {
-    ensureUsesTable(db);
-    const change = collectGoalChange(session);
-    const found = findApproval(db, session.goalId, change.combinedDiffHash);
-    const evaluation = evaluateGoal(pack, {
-      goalId: session.goalId,
-      files: change.files.map((f) => f.path),
-      combinedDiffHash: change.combinedDiffHash,
-      ...(found.approval ? { approval: found.approval } : {}),
-    });
-    const base = {
-      goalId: session.goalId,
-      evaluation,
-      change,
-      approvalNote: found.note,
-      conflictFiles: [] as string[],
-    };
-
-    if (evaluation.verdict === 'DENY') {
-      return { ...base, outcome: 'denied', card: found.card, mergeCommit: null };
-    }
-
-    if (evaluation.verdict === 'REQUIRE_APPROVAL') {
-      const card =
-        found.card ??
-        createDecisionCard(db, {
-          sourceAgentId: GATE_AGENT_ID,
-          taskId: cardTaskId(session.goalId),
-          kind: CARD_KIND,
-          question: cardQuestion(evaluation, change),
-          options: [...CARD_OPTIONS],
-          idempotencyKey: cardKey(session.goalId, change.combinedDiffHash),
-        });
-      return { ...base, outcome: 'held', card, mergeCommit: null };
-    }
-
-    // ALLOW: merge exactly the commit that was evaluated.
-    const status = gitOut(repoDir, ['status', '--porcelain']);
-    if (status) throw new Error(`Working tree must be clean before the gate merges:\n${status}`);
-    gitOut(repoDir, ['checkout', '-q', change.baseBranch]);
-    const message = `vsl: merge goal ${session.goalId} (${pack.pack} ${pack.version}: ALLOW, ${change.combinedDiffHash.slice(0, 19)})`;
-    const merge = git(repoDir, ['merge', '--no-ff', '-m', message, change.headSha]);
-    if (merge.status !== 0) {
-      const conflictFiles = gitOut(repoDir, ['diff', '--name-only', '--diff-filter=U'])
-        .split(/\r?\n/)
-        .filter((f) => f.length > 0);
-      git(repoDir, ['merge', '--abort']);
-      return { ...base, outcome: 'conflict', card: found.card, mergeCommit: null, conflictFiles };
-    }
-    const mergeCommit = gitOut(repoDir, ['rev-parse', 'HEAD']);
-    // If the merge relied on an approval, that approval is now spent.
-    if (found.card && found.approval && evaluation.rules.some((r) => r.fired)) {
-      recordApprovalUse(db, {
-        cardId: found.card.id,
-        goalId: session.goalId,
-        diffHash: change.combinedDiffHash,
-        mergeCommit,
-      });
-    }
-    return { ...base, outcome: 'merged', card: found.card, mergeCommit };
+  ensureUsesTable(db);
+  const change = collectGoalChange(session);
+  const found = findApproval(db, session.goalId, change.combinedDiffHash);
+  const evaluation = evaluateGoal(pack, {
+    goalId: session.goalId,
+    files: change.files.map((f) => f.path),
+    combinedDiffHash: change.combinedDiffHash,
+    ...(found.approval ? { approval: found.approval } : {}),
   });
+  const base = {
+    goalId: session.goalId,
+    evaluation,
+    change,
+    approvalNote: found.note,
+    approval: found.approval,
+    conflictFiles: [] as string[],
+  };
+
+  if (evaluation.verdict === 'DENY') {
+    return { ...base, outcome: 'denied', card: found.card, mergeCommit: null };
+  }
+
+  if (evaluation.verdict === 'REQUIRE_APPROVAL') {
+    const card =
+      found.card ??
+      createDecisionCard(db, {
+        sourceAgentId: GATE_AGENT_ID,
+        taskId: cardTaskId(session.goalId),
+        kind: CARD_KIND,
+        question: cardQuestion(evaluation, change),
+        options: [...CARD_OPTIONS],
+        idempotencyKey: cardKey(session.goalId, change.combinedDiffHash),
+      });
+    return { ...base, outcome: 'held', card, mergeCommit: null };
+  }
+
+  // ALLOW: merge exactly the commit that was evaluated.
+  const status = gitOut(repoDir, ['status', '--porcelain']);
+  if (status) throw new Error(`Working tree must be clean before the gate merges:\n${status}`);
+  gitOut(repoDir, ['checkout', '-q', change.baseBranch]);
+  const message = `vsl: merge goal ${session.goalId} (${pack.pack} ${pack.version}: ALLOW, ${change.combinedDiffHash.slice(0, 19)})`;
+  const merge = git(repoDir, ['merge', '--no-ff', '-m', message, change.headSha]);
+  if (merge.status !== 0) {
+    const conflictFiles = gitOut(repoDir, ['diff', '--name-only', '--diff-filter=U'])
+      .split(/\r?\n/)
+      .filter((f) => f.length > 0);
+    git(repoDir, ['merge', '--abort']);
+    return { ...base, outcome: 'conflict', card: found.card, mergeCommit: null, conflictFiles };
+  }
+  const mergeCommit = gitOut(repoDir, ['rev-parse', 'HEAD']);
+  // If the merge relied on an approval, that approval is now spent.
+  if (found.card && found.approval && evaluation.rules.some((r) => r.fired)) {
+    recordApprovalUse(db, {
+      cardId: found.card.id,
+      goalId: session.goalId,
+      diffHash: change.combinedDiffHash,
+      mergeCommit,
+    });
+  }
+  return { ...base, outcome: 'merged', card: found.card, mergeCommit };
 }

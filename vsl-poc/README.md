@@ -114,7 +114,69 @@ Don-Bot creates each specialist worktree from the branch the repo has checked ou
   4. same approval again → blocked (`approval_consumed`)
 
   There's no remote, so this exercises the guard and pushes nothing.
+
 - **Finding to share carefully:** Don-Bot v0.6.0 has no push path. Nothing but tests calls `assertGitPushAllowed`, so the unbound approval is a latent gap in the guard, not a live hole.
+
+## Hash-chained governance evidence (build item 7)
+
+`evidence/recorder.ts` writes what happens in a goal to a vsl-core 0.3.0 `VerbaLedger`, stored as `JsonlLedgerStore` (hash-chained, append-only, fsync on) in each demo repo's `.don/vsl-ledger.jsonl`. Every entry carries the policy's cluster key.
+
+| What happened                         | Ledger entries                                                               | Written by                                               |
+| ------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Lead hands a step to a specialist     | MONITOR `handover: donbot:lead → donbot:<role>`                              | runner (plays the Lead)                                  |
+| Don-Bot's code gate                   | gate decision `donbot:code-gate`: **their** verdict, recorded and not re-run | runner, from `runTeamGoal`'s result                      |
+| Specialist merge into the goal branch | action `merge_into_goal_branch`                                              | runner                                                   |
+| Cluster gate holds                    | gate decision (rule, `allowed=false`) + PRE_NODE (hold, card id)             | gate, inside its Writer Lease                            |
+| Owner approves that exact change      | HUMAN_AUTHORISED_TRANSITION (card, owner turn) + VERIFICATION SUFFICIENT     | gate, when it next sees the card                         |
+| Owner rejects                         | VERIFICATION INSUFFICIENT + TERMINAL                                         | gate                                                     |
+| Cluster gate allows                   | gate decision (rule, `allowed=true`)                                         | gate                                                     |
+| Merge into main                       | action `merge_goal_into_main`                                                | gate, right after it merges                              |
+| Push-guard check                      | gate decision `donbot:assertGitPushAllowed`; PRE_NODE when blocked           | runner. No action is written, because nothing is pushed. |
+
+Decision ids:
+
+- `merge:<goal>:<diffHash>`: one per content version, so an approval of one version never satisfies another.
+- `step:<goal>:<step>`
+- `push:<goal>:<sha>`
+
+**Holds and the audit.** vsl-core's `audit()` runs the spec's five checks, and an open hold (PRE_NODE with no VERIFICATION) fails `pre_node_has_verification`. The recorder closes a hold with VERIFICATION SUFFICIENT only when it ended **without the held action running unapproved**:
+
+- the owner approved
+- a newer version of the goal superseded it, so that version never reached main
+- a push was later approved
+- a replay of a used push approval was refused
+
+An unanswered hold stays open. A rejection is TERMINAL, which the audit flags until a human decides what happens next.
+
+`verifyEvidence(path)` reads a ledger back and reports:
+
+- chain integrity (`verifyIntegrity`)
+- the tip checkpoint
+- `enforcementByDecision()` (BEFORE_ACTION / AFTER_ACTION / NOT_OBSERVED)
+- the audit
+
+`run-goals.ts --mode gate` prints this at the end and saves it in `gate-summary.json` under `evidence`.
+
+`evidence/recorder.test.ts` has 8 tests:
+
+- an approved flow gives an intact chain, BEFORE_ACTION and a full audit pass, with the exact entry sequence checked
+- an unanswered hold stays open
+- gate reruns are idempotent
+- a rejection is TERMINAL
+- a newer version supersedes the old hold
+- push holds close correctly
+- a merge the gate didn't hold shows as **AFTER_ACTION**
+- editing the file breaks integrity, and the ledger then **refuses further writes**
+
+End-to-end results (2026-12-01, `runs\evidence-*`):
+
+| Run                                  | Entries | Integrity | Enforcement                  | Audit                                                                                     |
+| ------------------------------------ | ------- | --------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
+| Both goals, owner approves, `--push` | 37      | OK        | every decision BEFORE_ACTION | 5/5 pass                                                                                  |
+| g2 approved, then a late commit      | 17      | OK        | every decision BEFORE_ACTION | 1 open hold: the new version awaiting approval. The old version was closed as superseded. |
+| Nobody answers                       | 19      | OK        | every decision BEFORE_ACTION | 1 open hold: g2 awaiting approval                                                         |
+
+A push decision shows BEFORE_ACTION, not NOT_OBSERVED. vsl-core reads "last check denied, no action recorded" as the gate holding, and the last check in run 1 was the refused replay.
 
 ## Fork changes outside vsl-poc/
 
@@ -123,7 +185,7 @@ Don-Bot creates each specialist worktree from the branch the repo has checked ou
 - `bunfig.toml`: `pathIgnorePatterns` keeps `vsl-poc/fixtures` and `vsl-poc/goals` out of the fork's own `bun test`. Those test files only run inside a demo repo.
 - `vsl-poc/tsconfig.json` extends the fork's tsconfig, because the root typecheck doesn't cover `vsl-poc/`. Run `tsc -p vsl-poc/tsconfig.json --noEmit`.
 
-Full fork check after item 6: typecheck, lint and format pass; 148/153 tests pass. That's the 94 baseline plus 27 policy, 9 collector, 10 gate and 8 push tests; the same 5 failures are environment-only.
+Full fork check after item 7: typecheck, lint and format pass; 156/161 tests pass. That's the 94 baseline plus 27 policy, 9 collector, 10 gate, 8 push and 8 evidence tests; the same 5 failures are environment-only.
 
 ## Notes for the next items
 

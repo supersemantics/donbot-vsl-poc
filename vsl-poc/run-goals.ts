@@ -56,6 +56,12 @@ import {
   startGoal,
 } from './collector/collector.ts';
 import { cardTaskId, GATE_AGENT_ID, type GateResult, gateGoalMerge } from './gate/gate.ts';
+import {
+  type EvidenceReport,
+  EvidenceRecorder,
+  ledgerPath,
+  verifyEvidence,
+} from './evidence/recorder.ts';
 import { GOALS, type GoalStep, type ScriptedGoal } from './goals/goals.ts';
 import { loadPolicyPack, type PolicyPack } from './policy/pack.ts';
 
@@ -168,23 +174,34 @@ function pushCheck(
  * After the gate merged a goal: request a push approval bound to main's new commit,
  * then check the guard before approval, after approval, and again with the same approval.
  */
-function runPushChecks(
+async function runPushChecks(
   repoDir: string,
   goalId: string,
   mergeCommit: string,
   approveAsOwner: boolean,
-): (PushCheck | OwnerAction)[] {
+  evidence: EvidenceRecorder,
+): Promise<(PushCheck | OwnerAction)[]> {
   const taskId = cardTaskId(goalId);
   const card = withDb(repoDir, (db) =>
     requestGitPushApproval(db, { taskId, headSha: mergeCommit, sourceAgentId: GATE_AGENT_ID }),
   );
-  const out: (PushCheck | OwnerAction)[] = [
-    pushCheck(repoDir, taskId, mergeCommit, card.id, 'push before approval'),
-  ];
+  const out: (PushCheck | OwnerAction)[] = [];
+  const check = async (when: string) => {
+    const res = pushCheck(repoDir, taskId, mergeCommit, card.id, when);
+    await evidence.recordPushCheck({
+      goalId,
+      headSha: mergeCommit,
+      cardId: card.id,
+      allowed: res.blockedReason === null,
+      blockedReason: res.blockedReason,
+    });
+    out.push(res);
+  };
+  await check('push before approval');
   if (approveAsOwner) {
     out.push(simulateOwnerApproval(repoDir, card.id, 'push approval'));
-    out.push(pushCheck(repoDir, taskId, mergeCommit, card.id, 'push after approval'));
-    out.push(pushCheck(repoDir, taskId, mergeCommit, card.id, 'push again, same approval'));
+    await check('push after approval');
+    await check('push again, same approval');
   }
   return out;
 }
@@ -215,12 +232,18 @@ function gateRecord(when: string, res: GateResult): GateRecord {
   };
 }
 
-async function runGate(repoDir: string, session: GoalSession, pack: PolicyPack, when: string) {
+async function runGate(
+  repoDir: string,
+  session: GoalSession,
+  pack: PolicyPack,
+  when: string,
+  evidence: EvidenceRecorder,
+) {
   const donDir = join(repoDir, '.don');
   mkdirSync(donDir, { recursive: true });
   const db = openDonDb(join(donDir, 'factory.sqlite'));
   try {
-    const res = await gateGoalMerge({ session, pack, db });
+    const res = await gateGoalMerge({ session, pack, db, evidence });
     return { res, record: gateRecord(when, res) };
   } finally {
     db.close();
@@ -382,16 +405,22 @@ export async function runGoal(
     }
   } else if (mode === 'gate') {
     if (!options.pack) throw new Error('gate mode needs a policy pack');
+    const evidence = EvidenceRecorder.open(repoDir, options.pack);
     const session = await startGoal(repoDir, goal.id);
     mergedInto = session.branch;
+    const runAndRecord = async (step: GoalStep) => {
+      const outcome = await runStep(repoDir, goal, step);
+      outcomes.push(outcome);
+      await evidence.recordStep({ ...outcome, branch: session.branch });
+    };
     try {
-      for (const step of goal.steps) outcomes.push(await runStep(repoDir, goal, step));
+      for (const step of goal.steps) await runAndRecord(step);
     } finally {
       await endGoal(session);
     }
     combined = collectGoalChange(session);
 
-    const first = await runGate(repoDir, session, options.pack, 'after the goal steps');
+    const first = await runGate(repoDir, session, options.pack, 'after the goal steps', evidence);
     timeline.push(first.record);
     let needsAnotherRun = false;
     if (first.res.outcome === 'held' && first.res.card && options.approveAsOwner) {
@@ -401,7 +430,7 @@ export async function runGoal(
     if (lateSteps.length > 0 && first.res.outcome !== 'merged') {
       await resumeGoal(session);
       try {
-        for (const step of lateSteps) outcomes.push(await runStep(repoDir, goal, step));
+        for (const step of lateSteps) await runAndRecord(step);
       } finally {
         await endGoal(session);
       }
@@ -410,12 +439,18 @@ export async function runGoal(
     }
     if (needsAnotherRun) {
       const when = lateSteps.length > 0 ? 'after the late steps' : 'after the owner approved';
-      timeline.push((await runGate(repoDir, session, options.pack, when)).record);
+      timeline.push((await runGate(repoDir, session, options.pack, when, evidence)).record);
     }
     const lastGate = [...timeline].reverse().find((e): e is GateRecord => e.kind === 'gate');
     if (options.push && lastGate?.outcome === 'merged' && lastGate.mergeCommit) {
       timeline.push(
-        ...runPushChecks(repoDir, goal.id, lastGate.mergeCommit, Boolean(options.approveAsOwner)),
+        ...(await runPushChecks(
+          repoDir,
+          goal.id,
+          lastGate.mergeCommit,
+          Boolean(options.approveAsOwner),
+          evidence,
+        )),
       );
     }
   } else {
@@ -574,13 +609,38 @@ async function main(): Promise<void> {
   }
 
   printReport(results);
+  let evidence: EvidenceReport | undefined;
+  if (mode === 'gate') {
+    evidence = await verifyEvidence(ledgerPath(repoDir));
+    printEvidence(evidence);
+  }
   const summaryPath = join(outDir, `${mode}-summary.json`);
   writeFileSync(
     summaryPath,
-    `${JSON.stringify({ ranAt: new Date().toISOString(), mode, repoDir, mainHead: git(['rev-parse', 'HEAD'], repoDir), goals: results }, null, 2)}\n`,
+    `${JSON.stringify({ ranAt: new Date().toISOString(), mode, repoDir, mainHead: git(['rev-parse', 'HEAD'], repoDir), goals: results, ...(evidence ? { evidence } : {}) }, null, 2)}\n`,
     'utf8',
   );
   console.log(`\nSummary: ${summaryPath}`);
+}
+
+function printEvidence(report: EvidenceReport): void {
+  console.log(`\nEvidence ledger: ${report.path}`);
+  console.log(
+    `  ${report.entries} entries, chain integrity ${report.integrity ? 'OK' : 'BROKEN'}` +
+      (report.checkpoint
+        ? `, tip #${report.checkpoint.sequence} ${report.checkpoint.entryHash.slice(0, 16)}…`
+        : ''),
+  );
+  console.log('  enforcement by decision:');
+  for (const [decision, result] of Object.entries(report.enforcement)) {
+    const short = decision
+      .replace(/sha256:([0-9a-f]{12})[0-9a-f]+/, 'sha256:$1…')
+      .replace(/:([0-9a-f]{12})[0-9a-f]{28}$/, ':$1…');
+    console.log(`    ${result.padEnd(13)} ${short}`);
+  }
+  console.log(
+    `  audit: ${report.audit.passed.length} passed, ${report.audit.failed.length} failed${report.audit.failed.length ? ` (${report.audit.failed.join(', ')})` : ''}`,
+  );
 }
 
 if (import.meta.main) {
