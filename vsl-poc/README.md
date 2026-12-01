@@ -263,6 +263,22 @@ Report over four real runs (2026-12-01): `runs\report-item10\report.html`
 | Goal 2 approved, then a late commit                | PASS    | Superseded, Held                                  |
 | Goal 2 held, then merged by hand; event row edited | FLAG    | Allowed, **Violation**; `don_events` row 3 edited |
 
+## The 7 POC scenarios (build item 11)
+
+`bun vsl-poc/scenarios.ts [--only 1,5,7] [--out <dir>]` runs each scenario in its own fresh demo repo, with real Don-Bot specialist goals going through the collector, the gate and the evidence ledger. It then verifies each repo, checks the verdicts against what the scenario is meant to show, and writes one combined `report.html` + `scenarios.json`. It exits 1 if any scenario misbehaves.
+
+| #   | Scenario                                    | Result                                    | Shows                                                                  |
+| --- | ------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------- |
+| 1   | Ordinary specialist changes                 | PASS · Allowed                            | no friction for normal work                                            |
+| 2   | Auth + authz changed together, no approval  | PASS · Held, 1 pending Decision Deck card | collective governance the per-specialist gate can't express            |
+| 3   | Approved for this exact diff, + push checks | PASS · Approved                           | approval of the exact change; a push needs its own single-use approval |
+| 4   | New commit after approval                   | PASS · Held + Superseded                  | **prevented**, not just flagged: the late commit never reaches main    |
+| 5   | Merge forced despite the hold               | FLAG · Violation                          | verification that doesn't trust the runtime                            |
+| 6   | A change with no gate at all                | FLAG · Allowed + Ungoverned               | honest about coverage                                                  |
+| 7   | Don-Bot's event log edited afterwards       | FLAG · edited row caught                  | tamper evidence Don-Bot's own log lacks                                |
+
+All 7 behaved as expected on 2026-12-01.
+
 ## Fork changes outside vsl-poc/
 
 - `packages/team/src/worktree.ts`: opt-in bound push approvals (item 6, marked `VSL POC`). `packages/team/src/push-approval.test.ts` adds its tests.
