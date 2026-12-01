@@ -8,7 +8,7 @@
  * report.json to --out (default: runs/report-<time>). Exit code 1 if any repo is FLAG.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { renderReport } from './verify/report-html.ts';
 import { type RepoVerification, verifyRepo } from './verify/verify.ts';
@@ -37,9 +37,16 @@ async function main(): Promise<void> {
     }
   }
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const outDir = resolve(values.out ?? join(HERE, '..', '..', 'runs', `report-${stamp}`));
+  const outDir = resolve(values.out ?? join(HERE, '..', '.vsl-runs', `report-${stamp}`));
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, 'report.html'), renderReport(results, values.title), 'utf8');
+  writeFileSync(
+    join(outDir, 'report.html'),
+    renderReport(results, values.title, {
+      // Relative to the report, never an absolute local path.
+      displayPath: (v) => relative(outDir, v.repoDir).split(sep).join('/'),
+    }),
+    'utf8',
+  );
   writeFileSync(join(outDir, 'report.json'), `${JSON.stringify(results, null, 2)}\n`, 'utf8');
   console.log(`\nReport: ${join(outDir, 'report.html')}`);
   process.exitCode = results.every((r) => r.overall === 'PASS') ? 0 : 1;

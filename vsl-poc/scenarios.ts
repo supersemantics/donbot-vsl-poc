@@ -13,7 +13,7 @@
 import { Database } from 'bun:sqlite';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { listDecisionCards } from '../packages/spine/src/budget.ts';
 import { openDonDb } from '../packages/spine/src/db.ts';
@@ -245,7 +245,7 @@ async function main(): Promise<void> {
   const { values } = parseArgs({ options: { only: { type: 'string' }, out: { type: 'string' } } });
   const only = values.only ? values.only.split(',').map((x) => Number(x.trim())) : undefined;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const outDir = resolve(values.out ?? join(HERE, '..', '..', 'runs', `scenarios-${stamp}`));
+  const outDir = resolve(values.out ?? join(HERE, '..', '.vsl-runs', `scenarios-${stamp}`));
   mkdirSync(outDir, { recursive: true });
 
   const results = await runScenarios(outDir, only);
@@ -265,6 +265,8 @@ async function main(): Promise<void> {
     renderReport(
       results.map((r) => r.verification),
       'Don-Bot × VSL: the 7 POC scenarios',
+      // Show each scenario's repo relative to the report, never an absolute local path.
+      { displayPath: (v) => relative(outDir, v.repoDir).split(sep).join('/') },
     ),
     'utf8',
   );

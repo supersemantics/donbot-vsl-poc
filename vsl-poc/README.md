@@ -19,15 +19,14 @@ Everything we add to the Don-Bot fork lives in this folder, so the diff against 
 
 ## Run it
 
-```powershell
-cd C:\VSL\donbot-collab\poc
-$env:Path = "$PWD\node_modules\.bin;$env:Path"
-$env:GIT_CONFIG_COUNT='1'; $env:GIT_CONFIG_KEY_0='core.autocrlf'; $env:GIT_CONFIG_VALUE_0='false'
+From the repo root, after `bun install` (setup details in [`../VSL-POC.md`](../VSL-POC.md)):
+
+```sh
 bun vsl-poc/run-goals.ts                     # both goals
 bun vsl-poc/run-goals.ts --goals g2-support-account-management --late
 ```
 
-Output goes to `C:\VSL\donbot-collab\runs\baseline-<time>\` (`demo-app/` plus `baseline-summary.json`).
+Output goes to `.vsl-runs/baseline-<time>/` (`demo-app/` plus `baseline-summary.json`), which git ignores.
 
 ## Baseline result (2026-11-29)
 
@@ -47,7 +46,7 @@ Every step passed the code gate and merged into main, and **0 approval cards wer
   - **DENY:** the approval was rejected.
   - **REQUIRE_APPROVAL:** there's no approval, the approver isn't independent, the diff changed since approval, or the approval was already used.
 - `policy/policy.test.ts` has 27 tests. `bun test vsl-poc/policy`
-- `check-policy.ts` runs the pack over a `run-goals.ts` summary: `bun vsl-poc/check-policy.ts <runs\...\baseline-summary.json>`. It uses a provisional diff hash (sha256 of the goal's worktree commits) until item 4 computes the real one.
+- `check-policy.ts` runs the pack over a `run-goals.ts` summary: `bun vsl-poc/check-policy.ts .vsl-runs/<run>/baseline-summary.json`. It uses a provisional diff hash (sha256 of the goal's worktree commits) until item 4 computes the real one.
   - Baseline: g1 → ALLOW, g2 → REQUIRE_APPROVAL, both as expected. Don-Bot merged both with 0 approval cards.
 
 ## Combined-diff collector (build item 4)
@@ -87,7 +86,7 @@ Don-Bot creates each specialist worktree from the branch the repo has checked ou
 
 `gate/gate.test.ts` has 8 tests: ordinary merge; held with exactly one card across reruns; approve → merge; reject → deny; change after approval → new card; withdrawn turn; no turn or unclear answer; conflict.
 
-`bun vsl-poc/run-goals.ts --mode gate [--approve-as-owner] [--late]` runs the whole flow. `--approve-as-owner` **simulates** the owner pressing Approve in the cockpit: an owner turn in `don_turns`, then `resolveDecisionCard`, the same as their `/api/a2ui/action` handler. Results (2026-11-29, `runs\gate-*`):
+`bun vsl-poc/run-goals.ts --mode gate [--approve-as-owner] [--late]` runs the whole flow. `--approve-as-owner` **simulates** the owner pressing Approve in the cockpit: an owner turn in `don_turns`, then `resolveDecisionCard`, the same as their `/api/a2ui/action` handler. Results (2026-11-29):
 
 | Run                                         | Result                                                                                                                                 |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -168,7 +167,7 @@ An unanswered hold stays open. A rejection is TERMINAL, which the audit flags un
 - a merge the gate didn't hold shows as **AFTER_ACTION**
 - editing the file breaks integrity, and the ledger then **refuses further writes**
 
-End-to-end results (2026-12-01, `runs\evidence-*`):
+End-to-end results (2026-12-01):
 
 | Run                                  | Entries | Integrity | Enforcement                  | Audit                                                                                     |
 | ------------------------------------ | ------- | --------- | ---------------------------- | ----------------------------------------------------------------------------------------- |
@@ -207,12 +206,12 @@ CLI: `bun vsl-poc/export-evidence.ts <demo-repo>`, and `--check-anchors` to comp
 
 On real runs (2026-12-01):
 
-| Run                                                             | Git actions       | Result                                                                                        |
-| --------------------------------------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
-| All approved + push                                             | 7, all confirmed  | every decision BEFORE_ACTION                                                                  |
-| Unanswered                                                      | 6, all confirmed  | every decision BEFORE_ACTION                                                                  |
-| Item 2 baseline (Don-Bot today)                                 | 5, all unrecorded | 5 × **AFTER_ACTION**: no gate covered any merge into main                                     |
-| Unanswered, then g2 merged by hand (`runs\export-forced-merge`) | 7, 1 unrecorded   | g2's held decision → **AFTER_ACTION**. An edit to `don_events` seq 3 after export was caught. |
+| Run                                | Git actions       | Result                                                                                        |
+| ---------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
+| All approved + push                | 7, all confirmed  | every decision BEFORE_ACTION                                                                  |
+| Unanswered                         | 6, all confirmed  | every decision BEFORE_ACTION                                                                  |
+| Item 2 baseline (Don-Bot today)    | 5, all unrecorded | 5 × **AFTER_ACTION**: no gate covered any merge into main                                     |
+| Unanswered, then g2 merged by hand | 7, 1 unrecorded   | g2's held decision → **AFTER_ACTION**. An edit to `don_events` seq 3 after export was caught. |
 
 ## Verifier + report (build item 10)
 
@@ -254,7 +253,7 @@ CLI: `bun vsl-poc/verify-report.ts <repo>[=<label>] ... [--out <dir>]` writes `r
 - Not observed
 - HTML escaping
 
-Report over four real runs (2026-12-01): `runs\report-item10\report.html`
+Report over four real runs (2026-12-01); the 7-scenario version is committed as [`sample-report/report.html`](sample-report/report.html):
 
 | Run                                                | Overall | Goals                                             |
 | -------------------------------------------------- | ------- | ------------------------------------------------- |

@@ -9,3 +9,6 @@ dist/
 .DS_Store
 coverage/
 target/
+
+# VSL POC run output (vsl-poc/run-goals.ts, scenarios.ts, verify-report.ts)
+.vsl-runs/

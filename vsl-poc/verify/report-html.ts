@@ -56,7 +56,12 @@ function check(ok: boolean | null, okText: string, badText: string, naText = 'n/
   return ok ? `<li class="good">${esc(okText)}</li>` : `<li class="badl">${esc(badText)}</li>`;
 }
 
-function repoSection(r: RepoVerification): string {
+export interface ReportOptions {
+  /** How to show a repo's location. Default: hidden. Pass e.g. a path relative to the report. */
+  readonly displayPath?: (r: RepoVerification) => string;
+}
+
+function repoSection(r: RepoVerification, options: ReportOptions): string {
   const goals = r.decisions.filter((d) => d.kind === 'merge' || d.kind === 'unscoped');
   const other = r.decisions.filter((d) => d.kind !== 'merge' && d.kind !== 'unscoped');
   // Tiles count goal-level decisions (what reaches main), not specialist steps.
@@ -64,7 +69,7 @@ function repoSection(r: RepoVerification): string {
   const i = r.integrity;
   return `<section>
   <header class="sec">
-    <div><h2>${esc(r.label)}</h2><div class="sub">${esc(r.repoDir)}</div></div>
+    <div><h2>${esc(r.label)}</h2>${options.displayPath ? `<div class="sub">${esc(options.displayPath(r))}</div>` : ''}</div>
     <span class="overall ${r.overall === 'PASS' ? 'ok' : 'bad'}">${r.overall}</span>
   </header>
   ${r.flags.length ? `<ul class="flags">${r.flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
@@ -90,6 +95,7 @@ function repoSection(r: RepoVerification): string {
 export function renderReport(
   repos: readonly RepoVerification[],
   title = 'Don-Bot × VSL: governance verification',
+  options: ReportOptions = {},
 ): string {
   const overall = repos.every((r) => r.overall === 'PASS') ? 'PASS' : 'FLAG';
   return `<!DOCTYPE html>
@@ -123,7 +129,7 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
 <body><main>
 <h1>${esc(title)} <span class="overall ${overall === 'PASS' ? 'ok' : 'bad'}">${overall}</span></h1>
 <p class="lede">Each verdict below is computed from evidence, not taken from any one writer: the VSL governance ledger (hash-chained), git (the ground truth for merges) and Don-Bot's own database (rows fingerprinted on export). <b>Ungoverned</b> means a change reached a branch with no gate decision on record at all. Don-Bot's own checks may still have run, but nothing records them. A <b>violation</b> means a change ran after a gate decision that did not allow it.</p>
-${repos.map(repoSection).join('\n')}
+${repos.map((r) => repoSection(r, options)).join('\n')}
 <footer>Generated ${esc(new Date().toISOString())} by vsl-poc/verify. Computed with @supersemantics/vsl-core 0.3.0 (VerbaLedger.enforcement, verifyIntegrity).</footer>
 </main></body></html>
 `;

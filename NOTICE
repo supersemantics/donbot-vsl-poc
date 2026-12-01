@@ -16,3 +16,19 @@ Multi-agent room and factory workflow patterns inspired by:
 
 Skill quality, security, and harness-compatibility evaluation integrates:
   - NVIDIA/SkillEvaluator (Copyright NVIDIA Corporation, Apache-2.0)
+
+---
+
+Don-Bot x VSL proof of concept (this fork)
+Copyright 2026 Super Semantics
+
+This fork of Don-Bot v0.6.0 adds a VSL (VERBA Specification Language)
+governance proof of concept, licensed Apache-2.0 like Don-Bot itself:
+  - vsl-poc/ (new): policy pack, combined-diff collector, Cluster Pre-Node
+    merge gate, hash-chained evidence, exporter, verifier and scenarios
+  - packages/team/src/worktree.ts (modified): opt-in bound push approvals
+    for assertGitPushAllowed (headSha, requestGitPushApproval)
+  - packages/team/src/push-approval.test.ts (new): tests for the above
+  - package.json, bun.lock, bunfig.toml, .gitignore (modified or new)
+
+It uses @supersemantics/vsl-core (MIT) from npm.

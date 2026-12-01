@@ -1,3 +1,5 @@
+// Modified by Super Semantics, 2026 (VSL proof of concept): opt-in bound push approvals for
+// assertGitPushAllowed. See the "VSL POC" comments below and NOTICE.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { join, normalize, resolve } from 'node:path';

@@ -590,7 +590,7 @@ async function main(): Promise<void> {
   if (unknown.length > 0) throw new Error(`Unknown goal(s): ${unknown.join(', ')}`);
 
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const outDir = resolve(values.out ?? join(HERE, '..', '..', 'runs', `${mode}-${stamp}`));
+  const outDir = resolve(values.out ?? join(HERE, '..', '.vsl-runs', `${mode}-${stamp}`));
   const repoDir = prepareDemoRepo(outDir);
   console.log(`Demo repo: ${repoDir} (mode: ${mode})`);
 

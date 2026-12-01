@@ -1,3 +1,6 @@
+> **This is a fork of [Don-Bot](https://github.com/aegntic/don-bot) v0.6.0 with a VSL governance proof of concept by Super Semantics.**
+> Start with **[VSL-POC.md](VSL-POC.md)**. Everything below this note is Don-Bot's own README, unchanged.
+
 <p align="center">
   <img src="assets/don-bot-cover-16x9.jpg" alt="Don-Bot — On-the-Run Dark Factory" width="100%" />
 </p>

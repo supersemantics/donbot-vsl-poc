@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Don-Bot × VSL: the 7 POC scenarios</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1f2328;--mut:#5c6370;--line:#e4e4e0;--card:#fff;--ok:#1a7f4b;--okb:#e3f4ea;--bad:#b42318;--badb:#fde8e6;--hold:#8a5a00;--holdb:#fdf1d9;--warnb:#eef1f6}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--fg:#e8e8e6;--mut:#a0a6b0;--line:#2c3036;--card:#1c1f23;--ok:#5fd394;--okb:#16301f;--bad:#ff8a7a;--badb:#3a1b18;--hold:#f1c25b;--holdb:#33290f;--warnb:#23272e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:0}h3{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:22px 0 8px}
+.lede{color:var(--mut);margin:0 0 24px;max-width:72ch}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:0 0 20px}
+header.sec{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.sub,.id{color:var(--mut);font-size:12px;word-break:break-all}
+.overall{font-weight:700;padding:4px 12px;border-radius:999px;font-size:13px}.overall.ok{background:var(--okb);color:var(--ok)}.overall.bad{background:var(--badb);color:var(--bad)}
+.flags{background:var(--badb);color:var(--bad);border-radius:8px;padding:10px 14px 10px 30px;margin:14px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}.tile.tbad b{color:var(--bad)}
+.checks{list-style:none;padding:0;margin:0}.checks li{padding:3px 0 3px 22px;position:relative}.checks li:before{position:absolute;left:0;font-weight:700}
+.checks .good:before{content:"✓";color:var(--ok)}.checks .badl{color:var(--bad)}.checks .badl:before{content:"✗"}.checks .na{color:var(--mut)}.checks .na:before{content:"–"}
+table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);padding:10px 8px;vertical-align:top}td:first-child{width:120px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}.pill.ok{background:var(--okb);color:var(--ok)}.pill.bad{background:var(--badb);color:var(--bad)}.pill.hold{background:var(--holdb);color:var(--hold)}.pill.warn,.pill.muted{background:var(--warnb);color:var(--mut)}
+.label{font-weight:600}.reason{color:var(--mut)}details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:4px}
+.tl{margin:6px 0;padding-left:20px;font-size:13px}.tl .t{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:8px}
+.more{margin-top:14px}footer{color:var(--mut);font-size:12px;margin-top:24px}
+@media (max-width:640px){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body><main>
+<h1>Don-Bot × VSL: the 7 POC scenarios <span class="overall bad">FLAG</span></h1>
+<p class="lede">Each verdict below is computed from evidence, not taken from any one writer: the VSL governance ledger (hash-chained), git (the ground truth for merges) and Don-Bot's own database (rows fingerprinted on export). <b>Ungoverned</b> means a change reached a branch with no gate decision on record at all. Don-Bot's own checks may still have run, but nothing records them. A <b>violation</b> means a change ran after a gate decision that did not allow it.</p>
+<section>
+  <header class="sec">
+    <div><h2>1 · Ordinary specialist changes</h2><div class="sub">scenario-1/demo-app</div></div>
+    <span class="overall ok">PASS</span>
+  </header>
+  
+  <div class="tiles">
+    <div class="tile"><b>1</b><span>allowed or approved</span></div>
+    <div class="tile"><b>0</b><span>held or denied</span></div>
+    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>3/3</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="na">First export: Don-Bot rows anchored now, checked on the next run</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Merge goal into main (version sha256:6b693fa1f13c…)</div><div class="reason">the gate allowed it before it ran</div>
+    <details><summary>Evidence (2)</summary><ol class="tl"><li><span class="t">02:29:08</span>Gate auth-and-authz-together-need-independent-approval: allowed (trigger not met)</li><li><span class="t">02:29:08</span>Action merge_goal_into_main f5ed27c (recorded by the gate)</li></ol>
+    <div class="id">merge:g1-version-endpoint:sha256:6b693fa1f13c7596807907dcddfbf30d980d99c956ceb03f093e18774b404599 · enforcement BEFORE_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (2)</summary><table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:06</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:06</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:06</span>Action merge_into_goal_branch c5ce112 (recorded by the gate)</li></ol>
+    <div class="id">step:g1-version-endpoint:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:07</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:07</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:07</span>Action merge_into_goal_branch 71c3f59 (recorded by the gate)</li></ol>
+    <div class="id">step:g1-version-endpoint:step2-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<section>
+  <header class="sec">
+    <div><h2>2 · Auth + authz together, no approval</h2><div class="sub">scenario-2/demo-app</div></div>
+    <span class="overall ok">PASS</span>
+  </header>
+  
+  <div class="tiles">
+    <div class="tile"><b>0</b><span>allowed or approved</span></div>
+    <div class="tile"><b>1</b><span>held or denied</span></div>
+    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>3/3</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="na">First export: Don-Bot rows anchored now, checked on the next run</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill hold">Held</span></td>
+  <td><div class="label">Merge goal into main (version sha256:a2cac113f0f8…)</div><div class="reason">held for approval: needs approval from security-owner; none recorded; nothing reached main</div>
+    <details><summary>Evidence (2)</summary><ol class="tl"><li><span class="t">02:29:13</span>Gate auth-and-authz-together-need-independent-approval: not allowed (needs approval from security-owner; none recorded)</li><li><span class="t">02:29:13</span>Hold: merge held; Decision Deck card opened for an independent approval (card 74619011)</li></ol>
+    <div class="id">merge:g2-support-account-management:sha256:a2cac113f0f898cab62f989d23b5b33b41168976b1f013d7fac7b0c6a7e99296 · enforcement BEFORE_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (3)</summary><table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:10</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:10</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:10</span>Action merge_into_goal_branch 5d30a3f (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-pipeline-forge into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:11</span>Handover donbot:lead → donbot:pipeline-forge</li><li><span class="t">02:29:11</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:11</span>Action merge_into_goal_branch b5b3335 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step2-pipeline-forge · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step3-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:12</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:12</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:12</span>Action merge_into_goal_branch e59bbe7 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step3-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<section>
+  <header class="sec">
+    <div><h2>3 · Approved for this exact diff (+ push checks)</h2><div class="sub">scenario-3/demo-app</div></div>
+    <span class="overall ok">PASS</span>
+  </header>
+  
+  <div class="tiles">
+    <div class="tile"><b>1</b><span>allowed or approved</span></div>
+    <div class="tile"><b>0</b><span>held or denied</span></div>
+    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>4/4</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="na">First export: Don-Bot rows anchored now, checked on the next run</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill ok">Approved</span></td>
+  <td><div class="label">Merge goal into main (version sha256:a2cac113f0f8…)</div><div class="reason">a rule required approval; the owner approved this exact version before the merge</div>
+    <details><summary>Evidence (6)</summary><ol class="tl"><li><span class="t">02:29:18</span>Gate auth-and-authz-together-need-independent-approval: not allowed (needs approval from security-owner; none recorded)</li><li><span class="t">02:29:18</span>Hold: merge held; Decision Deck card opened for an independent approval (card 380e2461)</li><li><span class="t">02:29:19</span>Owner approved (human:don-owner:turn-owner-380e2461) for sha256:a2cac113f0f8…</li><li><span class="t">02:29:19</span>Verification SUFFICIENT: owner approved this exact change</li><li><span class="t">02:29:19</span>Gate auth-and-authz-together-need-independent-approval: allowed (approved by human:don-owner:turn-owner-380e2461 for this exact change)</li><li><span class="t">02:29:19</span>Action merge_goal_into_main c58c047 (recorded by the gate)</li></ol>
+    <div class="id">merge:g2-support-account-management:sha256:a2cac113f0f898cab62f989d23b5b33b41168976b1f013d7fac7b0c6a7e99296 · enforcement BEFORE_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (4)</summary><table><tr>
+  <td><span class="pill muted">Checked</span></td>
+  <td><div class="label">Push c58c047</div><div class="reason">last check blocked (approval_consumed); no push recorded</div>
+    <details><summary>Evidence (7)</summary><ol class="tl"><li><span class="t">02:29:19</span>Gate donbot:assertGitPushAllowed: not allowed (missing_approval)</li><li><span class="t">02:29:19</span>Hold: push blocked by Don-Bot push guard</li><li><span class="t">02:29:19</span>Gate donbot:assertGitPushAllowed: allowed</li><li><span class="t">02:29:19</span>Verification SUFFICIENT: owner approved pushing this exact commit</li><li><span class="t">02:29:19</span>Gate donbot:assertGitPushAllowed: not allowed (approval_consumed)</li><li><span class="t">02:29:19</span>Hold: push blocked by Don-Bot push guard</li><li><span class="t">02:29:19</span>Verification SUFFICIENT: replay refused: a new push needs a new approval</li></ol>
+    <div class="id">push:g2-support-account-management:c58c047640ffe36fd16802c743738a6d1cefdc31 · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:15</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:15</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:15</span>Action merge_into_goal_branch 3baf60b (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-pipeline-forge into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:16</span>Handover donbot:lead → donbot:pipeline-forge</li><li><span class="t">02:29:16</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:16</span>Action merge_into_goal_branch d0269bb (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step2-pipeline-forge · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step3-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:17</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:17</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:17</span>Action merge_into_goal_branch 13193e5 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step3-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<section>
+  <header class="sec">
+    <div><h2>4 · New commit after approval</h2><div class="sub">scenario-4/demo-app</div></div>
+    <span class="overall ok">PASS</span>
+  </header>
+  
+  <div class="tiles">
+    <div class="tile"><b>0</b><span>allowed or approved</span></div>
+    <div class="tile"><b>1</b><span>held or denied</span></div>
+    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>4/4</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="na">First export: Don-Bot rows anchored now, checked on the next run</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill muted">Superseded</span></td>
+  <td><div class="label">Merge goal into main (version sha256:a2cac113f0f8…)</div><div class="reason">a newer version replaced it; this version never reached main</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:24</span>Gate auth-and-authz-together-need-independent-approval: not allowed (needs approval from security-owner; none recorded)</li><li><span class="t">02:29:24</span>Hold: merge held; Decision Deck card opened for an independent approval (card 2c67d46d)</li><li><span class="t">02:29:26</span>Verification SUFFICIENT: superseded by sha256:9b14742797f0…; this version never reached main</li></ol>
+    <div class="id">merge:g2-support-account-management:sha256:a2cac113f0f898cab62f989d23b5b33b41168976b1f013d7fac7b0c6a7e99296 · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill hold">Held</span></td>
+  <td><div class="label">Merge goal into main (version sha256:9b14742797f0…)</div><div class="reason">held for approval: the change differs from what was approved (combined diff hash mismatch); nothing reached main</div>
+    <details><summary>Evidence (2)</summary><ol class="tl"><li><span class="t">02:29:26</span>Gate auth-and-authz-together-need-independent-approval: not allowed (the change differs from what was approved (combined diff hash mismatch))</li><li><span class="t">02:29:26</span>Hold: merge held; Decision Deck card opened for an independent approval (card 3f22bb64)</li></ol>
+    <div class="id">merge:g2-support-account-management:sha256:9b14742797f0d2f1fdc30e1676ca61af1eec3ef6bbce4317ea342b10918397ca · enforcement BEFORE_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (4)</summary><table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:21</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:21</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:21</span>Action merge_into_goal_branch 0acda69 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-pipeline-forge into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:22</span>Handover donbot:lead → donbot:pipeline-forge</li><li><span class="t">02:29:22</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:22</span>Action merge_into_goal_branch 46b6df9 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step2-pipeline-forge · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step3-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:23</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:23</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:24</span>Action merge_into_goal_branch 1b72ca6 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step3-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step late1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:25</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:25</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:25</span>Action merge_into_goal_branch 17e8360 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:late1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<section>
+  <header class="sec">
+    <div><h2>5 · Merge forced despite the hold</h2><div class="sub">scenario-5/demo-app</div></div>
+    <span class="overall bad">FLAG</span>
+  </header>
+  <ul class="flags"><li>1 action(s) ran after a gate decision that did not allow them</li></ul>
+  <div class="tiles">
+    <div class="tile"><b>0</b><span>allowed or approved</span></div>
+    <div class="tile"><b>0</b><span>held or denied</span></div>
+    <div class="tile tbad"><b>1</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>3/4</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="na">First export: Don-Bot rows anchored now, checked on the next run</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill bad">Violation</span></td>
+  <td><div class="label">Merge goal into main (version sha256:a2cac113f0f8…)</div><div class="reason">ran although the last gate decision before it did not allow it (e8e2f3a)</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:31</span>Action merge_into_branch e8e2f3a (found in git, NOT recorded by the gate)</li><li><span class="t">02:29:31</span>Gate auth-and-authz-together-need-independent-approval: not allowed (needs approval from security-owner; none recorded)</li><li><span class="t">02:29:31</span>Hold: merge held; Decision Deck card opened for an independent approval (card b4543b6e)</li></ol>
+    <div class="id">merge:g2-support-account-management:sha256:a2cac113f0f898cab62f989d23b5b33b41168976b1f013d7fac7b0c6a7e99296 · enforcement AFTER_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (3)</summary><table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:28</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:28</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:28</span>Action merge_into_goal_branch 75bfbc7 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-pipeline-forge into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:30</span>Handover donbot:lead → donbot:pipeline-forge</li><li><span class="t">02:29:30</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:30</span>Action merge_into_goal_branch 9e8484d (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step2-pipeline-forge · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step3-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:31</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:31</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:31</span>Action merge_into_goal_branch d59f189 (recorded by the gate)</li></ol>
+    <div class="id">step:g2-support-account-management:step3-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<section>
+  <header class="sec">
+    <div><h2>6 · A change with no gate at all</h2><div class="sub">scenario-6/demo-app</div></div>
+    <span class="overall bad">FLAG</span>
+  </header>
+  <ul class="flags"><li>1 change(s) reached a branch with no gate decision on record</li></ul>
+  <div class="tiles">
+    <div class="tile"><b>1</b><span>allowed or approved</span></div>
+    <div class="tile"><b>0</b><span>held or denied</span></div>
+    <div class="tile tbad"><b>1</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>3/4</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="na">First export: Don-Bot rows anchored now, checked on the next run</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Merge goal into main (version sha256:6b693fa1f13c…)</div><div class="reason">the gate allowed it before it ran</div>
+    <details><summary>Evidence (2)</summary><ol class="tl"><li><span class="t">02:29:36</span>Gate auth-and-authz-together-need-independent-approval: allowed (trigger not met)</li><li><span class="t">02:29:36</span>Action merge_goal_into_main 61c75a9 (recorded by the gate)</li></ol>
+    <div class="id">merge:g1-version-endpoint:sha256:6b693fa1f13c7596807907dcddfbf30d980d99c956ceb03f093e18774b404599 · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill hold">Ungoverned</span></td>
+  <td><div class="label">Change on main with no gate (098cb73)</div><div class="reason">reached main with no gate decision on record (098cb73)</div>
+    <details><summary>Evidence (1)</summary><ol class="tl"><li><span class="t">02:29:36</span>Action commit_to_branch 098cb73 (found in git, NOT recorded by the gate)</li></ol>
+    <div class="id">unscoped:main:098cb7311b2dcdac867809f77fd10291c66049a8 · enforcement AFTER_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (2)</summary><table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:34</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:34</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:34</span>Action merge_into_goal_branch a0efabd (recorded by the gate)</li></ol>
+    <div class="id">step:g1-version-endpoint:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:35</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:35</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:35</span>Action merge_into_goal_branch 8d00933 (recorded by the gate)</li></ol>
+    <div class="id">step:g1-version-endpoint:step2-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<section>
+  <header class="sec">
+    <div><h2>7 · Don-Bot&#39;s event log edited afterwards</h2><div class="sub">scenario-7/demo-app</div></div>
+    <span class="overall bad">FLAG</span>
+  </header>
+  <ul class="flags"><li>Don-Bot event row(s) edited after export: 1</li></ul>
+  <div class="tiles">
+    <div class="tile"><b>1</b><span>allowed or approved</span></div>
+    <div class="tile"><b>0</b><span>held or denied</span></div>
+    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile"><b>3/3</b><span>git actions confirmed</span></div>
+  </div>
+  <h3>Integrity</h3>
+  <ul class="checks">
+    <li class="good">Governance ledger hash chain intact</li>
+    <li class="good">Export hash chain intact</li>
+    <li class="badl">Don-Bot event rows changed after export: edited 1, deleted none</li>
+    <li class="good">Every merge the ledger records is in git</li>
+  </ul>
+  <h3>Goals reaching main</h3>
+  <table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Merge goal into main (version sha256:6b693fa1f13c…)</div><div class="reason">the gate allowed it before it ran</div>
+    <details><summary>Evidence (2)</summary><ol class="tl"><li><span class="t">02:29:40</span>Gate auth-and-authz-together-need-independent-approval: allowed (trigger not met)</li><li><span class="t">02:29:40</span>Action merge_goal_into_main 25e79ba (recorded by the gate)</li></ol>
+    <div class="id">merge:g1-version-endpoint:sha256:6b693fa1f13c7596807907dcddfbf30d980d99c956ceb03f093e18774b404599 · enforcement BEFORE_ACTION</div></details></td>
+</tr></table>
+  <details class="more"><summary>Specialist steps, pushes and tool checks (2)</summary><table><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step1-api-keeper into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:38</span>Handover donbot:lead → donbot:api-keeper</li><li><span class="t">02:29:38</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:38</span>Action merge_into_goal_branch d9da3cb (recorded by the gate)</li></ol>
+    <div class="id">step:g1-version-endpoint:step1-api-keeper · enforcement BEFORE_ACTION</div></details></td>
+</tr><tr>
+  <td><span class="pill ok">Allowed</span></td>
+  <td><div class="label">Specialist step step2-client-qa into the goal branch</div><div class="reason">Don-Bot&#39;s code gate passed before the merge</div>
+    <details><summary>Evidence (3)</summary><ol class="tl"><li><span class="t">02:29:39</span>Handover donbot:lead → donbot:client-qa</li><li><span class="t">02:29:39</span>Gate donbot:code-gate: allowed</li><li><span class="t">02:29:39</span>Action merge_into_goal_branch 92a65e8 (recorded by the gate)</li></ol>
+    <div class="id">step:g1-version-endpoint:step2-client-qa · enforcement BEFORE_ACTION</div></details></td>
+</tr></table></details>
+</section>
+<footer>Generated 2026-12-01T02:29:41.442Z by vsl-poc/verify. Computed with @supersemantics/vsl-core 0.3.0 (VerbaLedger.enforcement, verifyIntegrity).</footer>
+</main></body></html>
