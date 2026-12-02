@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Don-Bot × VSL: brief</title>
+<style>
+  @page { size: A4; margin: 14mm 15mm 13mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 9.8pt/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  .kicker { font-size: 8.4pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #2f5fc4; margin: 0 0 1.5mm; }
+  h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 2mm; letter-spacing: -.01em; }
+  .sub { color: #57606a; font-size: 10.6pt; margin: 0 0 5mm; }
+  h2 { font-size: 12.2pt; margin: 5.5mm 0 2mm; }
+  h3 { font-size: 10pt; margin: 3.5mm 0 1.2mm; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-left: 5mm; }
+  li { margin: 0 0 1.1mm; }
+  .summary { border-left: 3px solid #2f5fc4; background: #f0f5ff; padding: 3.2mm 4mm; border-radius: 0 2mm 2mm 0; margin: 0 0 4mm; font-size: 10.4pt; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; }
+  .card { border: 1px solid #d8dee4; border-radius: 2.5mm; padding: 3mm 3.4mm; background: #f6f8fa; }
+  .card b { display: block; margin-bottom: 1mm; font-size: 10pt; }
+  .story { border: 1px solid #f1d38a; background: #fffaf0; border-radius: 2.5mm; padding: 3mm 4mm; margin: 2mm 0 3mm; }
+  .arch { overflow: hidden; aspect-ratio: 1200 / 716; border: 1px solid #e4e7eb; border-radius: 2mm; margin: 1mm 0 3mm; }
+  .arch img { width: 100%; display: block; margin-top: -6.17%; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.2pt; margin: 1mm 0 2.5mm; }
+  th, td { text-align: left; padding: 1.5mm 2mm; border-top: 1px solid #e4e7eb; vertical-align: top; }
+  th { color: #57606a; font-weight: 600; font-size: 8.2pt; text-transform: uppercase; letter-spacing: .05em; border-top: 0; }
+  td.n { width: 6mm; color: #57606a; }
+  .pill { display: inline-block; padding: .3mm 2.2mm; border-radius: 9mm; font-weight: 600; font-size: 8.4pt; white-space: nowrap; }
+  .ok { background: #e3f4ea; color: #1a7f4b; } .hold { background: #fdf1d9; color: #8a5a00; } .bad { background: #fde8e6; color: #b42318; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  code { font: 8.8pt ui-monospace, SFMono-Regular, Consolas, monospace; background: #f3f4f6; padding: 0 1mm; border-radius: 1mm; }
+  .foot { margin-top: 4mm; padding-top: 2mm; border-top: 1px solid #e4e7eb; color: #57606a; font-size: 8.4pt; display: flex; justify-content: space-between; }
+  .muted { color: #57606a; }
+</style>
+</head>
+<body>
+
+<!-- Page 1: the case -->
+<section class="page">
+  <div class="kicker">Brief · Super Semantics × Don-Bot</div>
+  <h1>Governing what agents do together</h1>
+  <p class="sub">A working proof of concept on Don-Bot v0.6.0: a goal-level gate in front of <code>main</code>, and evidence that can be checked afterwards.</p>
+
+  <div class="summary">Don-Bot already checks each agent's work thoroughly. This POC adds what an enterprise will ask for next. A team of agents can't ship a privilege change unless a human approves <b>that exact change</b>, and afterwards anyone can prove it, even if someone went around the system. It is built on Don-Bot's own worktrees, Writer Lease and Decision Deck. The only change to Don-Bot code is one small opt-in addition to the push guard.</div>
+
+  <h2>What Don-Bot already does well</h2>
+  <p>Specialists work in isolated git worktrees, and every change passes the <code>oxc</code> code gate before a serialised Writer Lease merges it. System-One Jev and the Rust <code>don-guard</code> sandbox guard what agents can do, and the Decision Deck brings the owner in when it matters. The POC relies on all of this and replaces none of it.</p>
+
+  <h2>Three gaps the POC closes</h2>
+  <div class="story"><b>A goal, three specialists.</b> <i>"Let support staff manage customer accounts, with remember-me sessions."</i> One specialist lengthens login sessions to 30 days. Another lets support staff edit user accounts. A third writes the tests. Each change passes the code gate on its own. Together they are a <b>privilege change</b> that no human looked at, and today it reaches <code>main</code> with no approval.</div>
+  <div class="grid3">
+    <div class="card"><b>1 · What agents change together</b>Each specialist merges as soon as its own checks pass. Nothing looks at the combined effect of a goal.</div>
+    <div class="card"><b>2 · Approval of exactly what was approved</b>An approval should not stretch to cover commits added after it, or be reused for the next push.</div>
+    <div class="card"><b>3 · Proof afterwards</b>Don-Bot's event log has no record of merges, and its rows can be edited. "Did every merge pass the gates?" can't be answered from evidence today.</div>
+  </div>
+
+  <h2>What the POC adds</h2>
+  <ul>
+    <li><b>A declared policy</b>, readable JSON: if one goal touches authentication <i>and</i> authorisation, an independent human must approve that exact change.</li>
+    <li><b>A goal-level gate.</b> Specialists merge into a goal branch, the gate judges the combined change, and only then does it reach <code>main</code>. When approval is needed, the card appears in Don-Bot's own Decision Deck.</li>
+    <li><b>Evidence.</b> Every hold, approval and merge goes into a hash-chained ledger. An independent check against git and Don-Bot's own database gives each goal a plain verdict.</li>
+  </ul>
+  <div class="foot"><span>Don-Bot × VSL · brief</span><span>1 / 3</span></div>
+</section>
+
+<!-- Page 2: how it works -->
+<section class="page">
+  <div class="kicker">How it works</div>
+  <h2 style="margin-top:0">Built on Don-Bot's own parts</h2>
+  <div class="arch"><img src="architecture.svg" alt="Architecture: Don-Bot unchanged (Lead, specialists, code gate and Writer Lease, Decision Deck, factory database); added by VSL (policy pack, collector, Cluster Pre-Node gate, main, opt-in push guard); evidence (governance ledger, exporter, verifier, report)."></div>
+
+  <h3>How one sensitive goal flows</h3>
+  <ol>
+    <li>The Lead hands the work to three specialists. Each passes the code gate and merges into the goal branch; <code>main</code> is untouched.</li>
+    <li>The collector fingerprints the goal's combined change. The gate sees authentication and authorisation both changed, so it <b>holds</b> the goal and opens a Decision Deck card for that exact change.</li>
+    <li>The owner approves in the cockpit or Telegram. The gate <b>allows</b> the goal and merges exactly what was approved. The approval is now used up.</li>
+    <li>If anything is added after approval, the fingerprint changes and the goal is held again on a new card. The old approval does not carry over.</li>
+    <li>Afterwards the verifier rebuilds the story from the ledger, git and Don-Bot's database, and reports <b>Approved</b>, or <b>Violation</b> if someone merged around the gate.</li>
+  </ol>
+
+  <table>
+    <tr><th>Piece</th><th>What it does</th><th>Uses from Don-Bot</th></tr>
+    <tr><td><b>Policy pack</b></td><td>Declared rules in JSON; a deterministic evaluator</td><td>nothing; plain JSON</td></tr>
+    <tr><td><b>Collector</b></td><td>Goal branch and a content fingerprint of the combined change</td><td>worktrees and Writer Lease, unchanged</td></tr>
+    <tr><td><b>Cluster Pre-Node gate</b></td><td>Allow, hold for approval or deny the whole goal</td><td>Decision Deck, owner turns, Writer Lease</td></tr>
+    <tr><td><b>Evidence ledger</b></td><td>Hash-chained record of holds, approvals and merges</td><td>reads Don-Bot's verdicts; never re-runs them</td></tr>
+    <tr><td><b>Exporter + verifier</b></td><td>Independent check against git and Don-Bot's database; plain verdicts</td><td>event rows and cards, fingerprinted</td></tr>
+  </table>
+  <div class="foot"><span>Don-Bot × VSL · brief</span><span>2 / 3</span></div>
+</section>
+
+<!-- Page 3: proof and path -->
+<section class="page">
+  <div class="kicker">The proof and the path</div>
+  <h2 style="margin-top:0">Seven scenarios, run on real Don-Bot code</h2>
+  <p>One command, <code>bun vsl-poc/scenarios.ts</code>, runs each scenario in a fresh demo repository, verifies the result and checks it against what the scenario is meant to show. All seven behave as described, and CI passes on Linux.</p>
+  <table>
+    <tr><th></th><th>Scenario</th><th>Result</th><th>What it shows</th></tr>
+    <tr><td class="n">1</td><td>Ordinary change</td><td><span class="pill ok">Allowed</span></td><td>Normal work is not slowed down.</td></tr>
+    <tr><td class="n">2</td><td>Authentication + authorisation changed together</td><td><span class="pill hold">Held · card</span></td><td>The combined change waits for a human, in the Decision Deck.</td></tr>
+    <tr><td class="n">3</td><td>Owner approves that exact change</td><td><span class="pill ok">Approved</span></td><td>Approval covers the exact diff. A push then needs its own approval, used once.</td></tr>
+    <tr><td class="n">4</td><td>Commit added after approval</td><td><span class="pill hold">Held again</span></td><td>Prevented, not just flagged: the late commit never reaches main.</td></tr>
+    <tr><td class="n">5</td><td>Held goal merged by hand</td><td><span class="pill bad">Violation</span></td><td>Going around the gate is caught from git, without trusting the runtime.</td></tr>
+    <tr><td class="n">6</td><td>Commit straight to main</td><td><span class="pill bad">Ungoverned</span></td><td>What no gate covered is named, not hidden.</td></tr>
+    <tr><td class="n">7</td><td>Event log edited afterwards</td><td><span class="pill bad">Tamper caught</span></td><td>Don-Bot's own log becomes tamper-evident.</td></tr>
+  </table>
+
+  <div class="two">
+    <div>
+      <h3>What is real, what is scripted</h3>
+      <ul>
+        <li><b>Real:</b> Don-Bot's runs, worktrees, code gate, Writer Lease merges and Decision Deck; git; vsl-core's hash chain and checks.</li>
+        <li><b>Scripted:</b> the model's replies, using Don-Bot's offline mode so every run is free and repeatable.</li>
+        <li><b>Simulated:</b> the owner's click, recorded exactly as the cockpit records it.</li>
+      </ul>
+      <h3>Why it matters for Don-Bot</h3>
+      <ul>
+        <li><b>An enterprise answer:</b> collective changes need a human's approval of the exact change, and that can be proven later.</li>
+        <li><b>Low cost to adopt:</b> no change to Don-Bot's agents or gates.</li>
+        <li><b>Portable policy:</b> the same rules can govern other agent frameworks through VSL adapters.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What adoption would take</h3>
+      <ol>
+        <li>The Lead opens a goal branch before delegating, and calls the gate when the goal ends.</li>
+        <li>Optionally, take the opt-in push-guard patch before push ships.</li>
+        <li>Optionally, record merges and code-gate results in <code>don_events</code>.</li>
+      </ol>
+      <h3>Next steps</h3>
+      <ul>
+        <li>A walkthrough of the repo and the sample report together.</li>
+        <li>A pairing session to wire the gate into the Lead's goal flow.</li>
+        <li>Agree the wording before the repo goes public.</li>
+      </ul>
+      <h3>Where to look</h3>
+      <p><b>github.com/supersemantics/donbot-vsl-poc</b><br><span class="muted">Start with <code>VSL-POC.md</code>; the architecture and "what was applied" are in <code>vsl-poc/docs/ARCHITECTURE.md</code>.</span></p>
+    </div>
+  </div>
+  <div class="foot"><span>Don-Bot × VSL · brief · Super Semantics</span><span>3 / 3</span></div>
+</section>
+
+</body>
+</html>

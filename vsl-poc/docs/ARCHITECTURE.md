@@ -36,3 +36,56 @@ The POC relies on all of these and replaces none of them. The only change to Don
 5. Afterwards, the verifier reads the ledger, git and Don-Bot's database and reports **Approved**, with the evidence timeline. If someone had merged the goal by hand, it would report **Violation**.
 
 Each step above is one of the seven scenarios in [`VSL-POC.md`](../../VSL-POC.md); `bun vsl-poc/scenarios.ts` runs them all.
+
+## What was applied to Don-Bot
+
+This repo is Don-Bot v0.6.0 (release commit `269e662c`) plus the POC commits on top. Compared with that release:
+
+### Don-Bot source code: one file changed
+
+| File | Change | Effect on Don-Bot |
+| --- | --- | --- |
+| `packages/team/src/worktree.ts` | **Modified** (+155 / −14 lines, marked `VSL POC`) | Adds an opt-in `headSha` option to `assertGitPushAllowed`, plus `requestGitPushApproval()`, `gitPushApprovalKey()` and `isGitPushApprovalConsumed()`. With `headSha`, a push needs an owner approval for that exact commit, usable once. **Without `headSha`, behaviour is unchanged.** |
+| `packages/team/src/push-approval.test.ts` | **Added** | 8 tests for the option above. |
+
+Nothing else in `packages/` or `crates/` was touched. The Lead, specialists, code gate, Writer Lease, Decision Deck, Jev and `don-guard` run exactly as released.
+
+### Configuration and documentation
+
+| File | Change |
+| --- | --- |
+| `package.json`, `bun.lock` | Adds the dev dependency `@supersemantics/vsl-core`, pinned at exactly 0.3.0 (MIT). |
+| `bunfig.toml` | **Added.** Keeps the demo app's tests, the scripted goal files and `.vsl-runs/` out of the fork's own `bun test`. |
+| `.gitignore` | Ignores `.vsl-runs/`, where the POC runners write. |
+| `README.md` | A two-line note at the top saying this is a fork; Don-Bot's README below it is unchanged. |
+| `NOTICE` | Attribution for what the fork adds and changes (Apache-2.0, like Don-Bot). |
+| `VSL-POC.md` | **Added.** The front page for the POC. |
+
+### Everything else is new, in `vsl-poc/`
+
+| Path | What it is |
+| --- | --- |
+| `policies/`, `policy/` | The declared policy pack and its evaluator |
+| `collector/` | Goal branch + combined-diff hash |
+| `gate/` | The Cluster Pre-Node gate at merge |
+| `evidence/` | The hash-chained governance ledger |
+| `exporter/`, `export-evidence.ts` | The independent export (ledger + git + Don-Bot's rows) |
+| `verify/`, `verify-report.ts` | Verdicts and the HTML report |
+| `run-goals.ts`, `scenarios.ts`, `check-policy.ts` | Runners: the demo goals, and the seven scenarios |
+| `fixtures/demo-app/`, `goals/` | The small demo app the goals change, and the scripted specialist edits |
+| `sample-report/`, `docs/` | A sample report, this architecture, the one-pager |
+
+### Check each claim yourself
+
+From the repo root, after `bun install` with `node_modules/.bin` on `PATH` (see [`VSL-POC.md`](../../VSL-POC.md#run-it)):
+
+| Claim | Command | What you should see |
+| --- | --- | --- |
+| Only one Don-Bot source file changed | `git diff --stat 269e662c HEAD -- packages crates` | `worktree.ts` changed and `push-approval.test.ts` added, nothing else |
+| Don-Bot's own checks still pass | `bun run check` | Typecheck, lint, format and every test pass (on Linux; five chaos tests need Linux tools) |
+| The push-guard change is opt-in | `bun test packages/team/src/push-approval.test.ts tests/chaos/04-worktree-merge-lease.test.ts` | The new tests pass, and Don-Bot's original push-guard test passes unchanged |
+| The policy and evaluator behave as declared | `bun test vsl-poc/policy` | 27 tests pass |
+| Specialists merge into a goal branch with no patch | `bun test vsl-poc/collector` | 9 tests pass, using Don-Bot's own worktree and merge functions |
+| The gate uses Don-Bot's Decision Deck | `bun vsl-poc/scenarios.ts --only 2`, then `bun run don resume --dir .vsl-runs/<run>/scenario-2/demo-app` | Scenario 2 is Held, and Don-Bot's own `don resume` lists 1 pending decision |
+| Evidence catches tampering and bypasses | `bun test vsl-poc/evidence vsl-poc/exporter vsl-poc/verify` | 24 tests pass, including an edited ledger, an edited `don_events` row and a merge done by hand |
+| The seven scenarios behave as described | `bun vsl-poc/scenarios.ts` | "All 7 scenarios behaved as expected", plus `.vsl-runs/scenarios-<time>/report.html` |

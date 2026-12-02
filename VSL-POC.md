@@ -5,8 +5,8 @@ This fork of [Don-Bot](https://github.com/aegntic/don-bot) v0.6.0 adds a proof o
 Everything new lives in [`vsl-poc/`](vsl-poc/). The only change to Don-Bot's own code is a small, opt-in addition to its push guard (see [Notes for Don-Bot maintainers](#notes-for-don-bot-maintainers)).
 
 **See it first:**
-- **[The architecture](vsl-poc/docs/ARCHITECTURE.md):** how a goal flows through Don-Bot, the VSL gate and the evidence.
-- **[The one-pager](vsl-poc/docs/one-pager.pdf):** the whole idea on one A4 page.
+- **[The architecture](vsl-poc/docs/ARCHITECTURE.md):** how a goal flows through Don-Bot, the VSL gate and the evidence, and [what was applied to Don-Bot](vsl-poc/docs/ARCHITECTURE.md#what-was-applied-to-don-bot), with a command to check each claim.
+- **[The brief](vsl-poc/docs/brief.pdf)** (three pages) or **[the one-pager](vsl-poc/docs/one-pager.pdf):** the whole idea, in more or less detail.
 - **[The sample report](vsl-poc/sample-report/report.html):** the verification report from a run of the seven scenarios below. Download it and open it in a browser.
 
 [![Don-Bot × VSL architecture](vsl-poc/docs/architecture.svg)](vsl-poc/docs/ARCHITECTURE.md)
