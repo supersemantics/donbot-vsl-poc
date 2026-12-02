@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790" role="img" aria-labelledby="t d">
+  <title id="t">Don-Bot × VSL: high-level architecture</title>
+  <desc id="d">Don-Bot's agents, code gate and Decision Deck are unchanged. VSL adds a policy pack, a combined-diff collector and a Cluster Pre-Node gate in front of main, and records everything in a hash-chained ledger that an exporter and verifier check against git and Don-Bot's own database.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a7f4b"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      .h { font-size: 22px; font-weight: 700; fill: #1f2328; }
+      .s { font-size: 13px; fill: #57606a; }
+      .band { font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+      .bt { font-size: 15px; font-weight: 600; fill: #1f2328; }
+      .bs { font-size: 12px; fill: #57606a; }
+      .lab { font-size: 11px; font-weight: 600; fill: #57606a; }
+      .ln { fill: none; stroke: #57606a; stroke-width: 1.6; }
+      .ev { fill: none; stroke: #1a7f4b; stroke-width: 1.6; stroke-dasharray: 5 4; }
+      .don { fill: #ffffff; stroke: #afb8c1; stroke-width: 1.2; }
+      .vsl { fill: #ffffff; stroke: #4f7fdc; stroke-width: 1.4; }
+      .gate { fill: #e7efff; stroke: #2f5fc4; stroke-width: 2; }
+      .evb { fill: #ffffff; stroke: #3fa66a; stroke-width: 1.4; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="790" fill="#ffffff"/>
+  <text class="h" x="24" y="38">Don-Bot × VSL: governing what agents do together</text>
+  <text class="s" x="24" y="60">Don-Bot's parts stay as they are. VSL adds a goal-level gate in front of main, and evidence that can be checked afterwards.</text>
+
+  <!-- Bands -->
+  <rect x="24" y="78" width="380" height="640" rx="14" fill="#f4f6f8" stroke="#d8dee4"/>
+  <text class="band" x="44" y="102" fill="#57606a">DON-BOT v0.6.0 · UNCHANGED</text>
+  <rect x="428" y="78" width="364" height="640" rx="14" fill="#f0f5ff" stroke="#c9d8fb"/>
+  <text class="band" x="448" y="102" fill="#2f5fc4">ADDED BY VSL · vsl-poc/</text>
+  <rect x="816" y="78" width="360" height="640" rx="14" fill="#eff9f3" stroke="#c4e8d2"/>
+  <text class="band" x="836" y="102" fill="#1a7f4b">EVIDENCE · CHECKABLE AFTERWARDS</text>
+
+  <!-- Don-Bot column -->
+  <rect class="don" x="54" y="118" width="320" height="58" rx="9"/>
+  <text class="bt" x="70" y="143">Lead agent</text>
+  <text class="bs" x="70" y="163">plans the goal, never writes code</text>
+
+  <rect class="don" x="54" y="210" width="320" height="72" rx="9"/>
+  <text class="bt" x="70" y="236">Specialists in isolated worktrees</text>
+  <text class="bs" x="70" y="256">api-keeper · pipeline-forge · client-qa</text>
+  <text class="bs" x="70" y="273">each works on its own slice of the goal</text>
+
+  <rect class="don" x="54" y="316" width="320" height="58" rx="9"/>
+  <text class="bt" x="70" y="341">Code gate + Writer Lease</text>
+  <text class="bs" x="70" y="361">lint, format, tests; merges one at a time</text>
+
+  <rect class="don" x="54" y="424" width="320" height="76" rx="9"/>
+  <text class="bt" x="70" y="449">Decision Deck</text>
+  <text class="bs" x="70" y="469">a HOLD opens a card here; the owner approves</text>
+  <text class="bs" x="70" y="486">that exact diff (cockpit or Telegram)</text>
+
+  <rect class="don" x="54" y="566" width="320" height="58" rx="9"/>
+  <text class="bt" x="70" y="591">Factory database</text>
+  <text class="bs" x="70" y="611">don_events · decision cards · owner turns</text>
+
+  <path class="ln" d="M214 176 V206" marker-end="url(#a)"/>
+  <path class="ln" d="M214 282 V312" marker-end="url(#a)"/>
+
+  <!-- VSL column -->
+  <rect class="vsl" x="460" y="118" width="300" height="58" rx="9"/>
+  <text class="bt" x="476" y="143">Policy pack (declared)</text>
+  <text class="bs" x="476" y="163">e.g. auth + authz together need approval</text>
+
+  <rect class="vsl" x="460" y="210" width="300" height="72" rx="9"/>
+  <text class="bt" x="476" y="236">Collector</text>
+  <text class="bs" x="476" y="256">specialists merge into vsl/goal/&lt;id&gt;</text>
+  <text class="bs" x="476" y="273">content hash of the goal's combined diff</text>
+
+  <rect class="gate" x="460" y="316" width="300" height="82" rx="9"/>
+  <text class="bt" x="476" y="342">Cluster Pre-Node gate</text>
+  <text class="bs" x="476" y="362">judges the whole goal, not one agent</text>
+  <text class="bs" x="476" y="380" font-weight="600" fill="#2f5fc4">ALLOW → merge · HOLD → card · DENY</text>
+
+  <rect class="vsl" x="460" y="456" width="300" height="50" rx="9"/>
+  <text class="bt" x="476" y="480">main</text>
+  <text class="bs" x="476" y="497">only goals the gate allowed reach it</text>
+
+  <rect class="vsl" x="460" y="566" width="300" height="58" rx="9"/>
+  <text class="bt" x="476" y="591">Push guard (opt-in patch)</text>
+  <text class="bs" x="476" y="611">approval bound to one commit, used once</text>
+
+  <!-- Don-Bot -> VSL -->
+  <path class="ln" d="M374 345 H418 V246 H456" marker-end="url(#a)"/>
+  <text class="lab" x="378" y="362">merges</text>
+  <!-- policy -> gate (right margin of the VSL column) -->
+  <path class="ln" d="M760 147 H778 V326 H764" marker-end="url(#a)"/>
+  <path class="ln" d="M610 282 V312" marker-end="url(#a)"/>
+  <path class="ln" d="M610 398 V452" marker-end="url(#a)"/>
+  <text class="lab" x="618" y="430">ALLOW</text>
+  <path class="ln" d="M610 506 V562" marker-end="url(#a)"/>
+  <text class="lab" x="618" y="540">push</text>
+  <!-- gate <-> Decision Deck: solid = HOLD opens a card, dashed = owner's approval -->
+  <path class="ln" d="M460 352 H432 V448 H378" marker-end="url(#a)"/>
+  <path class="ln" d="M374 480 H448 V384 H456" marker-end="url(#a)" stroke-dasharray="4 3"/>
+
+  <!-- Evidence column -->
+  <rect class="evb" x="846" y="210" width="300" height="72" rx="9"/>
+  <text class="bt" x="862" y="236">Governance ledger</text>
+  <text class="bs" x="862" y="256">hash-chained, append-only (vsl-core)</text>
+  <text class="bs" x="862" y="273">holds, approvals, merges, Don-Bot verdicts</text>
+
+  <rect class="evb" x="846" y="340" width="300" height="72" rx="9"/>
+  <text class="bt" x="862" y="366">Exporter</text>
+  <text class="bs" x="862" y="386">rebuilds the story from ledger + git</text>
+  <text class="bs" x="862" y="403">+ Don-Bot rows, fingerprinted</text>
+
+  <rect class="evb" x="846" y="456" width="300" height="58" rx="9"/>
+  <text class="bt" x="862" y="481">Verifier</text>
+  <text class="bs" x="862" y="501">did every gate come before its action?</text>
+
+  <rect class="evb" x="846" y="566" width="300" height="72" rx="9"/>
+  <text class="bt" x="862" y="592">Report</text>
+  <text class="bs" x="862" y="612">Allowed · Approved · Held · Denied</text>
+  <text class="bs" x="862" y="629">Violation · Ungoverned · tamper flags</text>
+
+  <!-- gate records -> ledger -->
+  <path class="ev" d="M760 340 H800 V246 H842" marker-end="url(#g)"/>
+  <text class="lab" x="764" y="356" fill="#1a7f4b">records</text>
+  <!-- main (git) -> exporter -->
+  <path class="ev" d="M760 481 H806 V372 H842" marker-end="url(#g)"/>
+  <text class="lab" x="768" y="473" fill="#1a7f4b">git</text>
+  <!-- factory DB -> exporter (below the VSL boxes) -->
+  <path class="ev" d="M374 604 H412 V676 H824 V396 H842" marker-end="url(#g)"/>
+  <text class="lab" x="560" y="670" fill="#1a7f4b">row fingerprints</text>
+  <path class="ln" d="M996 282 V336" marker-end="url(#a)"/>
+  <path class="ln" d="M996 412 V452" marker-end="url(#a)"/>
+  <path class="ln" d="M996 514 V562" marker-end="url(#a)"/>
+
+  <!-- Legend -->
+  <rect x="24" y="740" width="14" height="14" rx="3" fill="#ffffff" stroke="#afb8c1"/>
+  <text class="s" x="46" y="752">Don-Bot, unchanged</text>
+  <rect x="200" y="740" width="14" height="14" rx="3" fill="#ffffff" stroke="#4f7fdc"/>
+  <text class="s" x="222" y="752">Added by the VSL POC</text>
+  <rect x="394" y="740" width="14" height="14" rx="3" fill="#ffffff" stroke="#3fa66a"/>
+  <text class="s" x="416" y="752">Evidence</text>
+  <path d="M520 747 H560" stroke="#1a7f4b" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text class="s" x="568" y="752">what the evidence reads</text>
+  <text class="s" x="1176" y="752" text-anchor="end">github.com/supersemantics/donbot-vsl-poc</text>
+</svg>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Don-Bot × VSL: one-pager</title>
+<style>
+  @page { size: A4; margin: 11mm 12mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font: 9.2pt/1.38 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; }
+  h1 { font-size: 17pt; margin: 0 0 1mm; letter-spacing: -.01em; }
+  .lede { color: #57606a; margin: 0 0 3.2mm; font-size: 9.6pt; }
+  h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: .08em; color: #2f5fc4; margin: 3.2mm 0 1.4mm; }
+  p { margin: 0 0 1.6mm; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  li { margin: 0 0 .9mm; }
+  .gaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+  .gap { border: 1px solid #d8dee4; border-radius: 2.4mm; padding: 2.2mm 2.6mm; background: #f6f8fa; }
+  .gap b { display: block; margin-bottom: .6mm; }
+  /* The SVG carries its own title; crop it off here (top 74 of 790 units) so the page doesn't repeat itself. */
+  .arch { overflow: hidden; aspect-ratio: 1200 / 716; border: 1px solid #e4e7eb; border-radius: 2mm; margin: 1mm 0 0; }
+  .arch img { width: 100%; display: block; margin-top: -6.17%; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.7pt; }
+  td, th { text-align: left; padding: 1.05mm 1.6mm; border-top: 1px solid #e4e7eb; vertical-align: top; }
+  th { color: #57606a; font-weight: 600; border-top: 0; font-size: 8pt; text-transform: uppercase; letter-spacing: .05em; }
+  td.n { width: 5mm; color: #57606a; }
+  .pill { display: inline-block; padding: .2mm 2mm; border-radius: 9mm; font-weight: 600; font-size: 8pt; white-space: nowrap; }
+  .ok { background: #e3f4ea; color: #1a7f4b; } .hold { background: #fdf1d9; color: #8a5a00; } .bad { background: #fde8e6; color: #b42318; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .foot { margin-top: 2.6mm; padding-top: 1.8mm; border-top: 1px solid #e4e7eb; color: #57606a; font-size: 7.8pt; display: flex; justify-content: space-between; gap: 4mm; }
+  .foot span:last-child { white-space: nowrap; }
+  code { font: 8.4pt ui-monospace, SFMono-Regular, Consolas, monospace; background: #f3f4f6; padding: 0 1mm; border-radius: 1mm; }
+</style>
+</head>
+<body>
+<h1>Don-Bot × VSL: governing what agents do together</h1>
+<p class="lede">A working proof of concept on Don-Bot v0.6.0. Don-Bot already checks each agent's work thoroughly. VSL adds a gate that judges a <b>whole goal</b> before it reaches <code>main</code>, and evidence that anyone can check afterwards. It is built on Don-Bot's own worktrees, Writer Lease and Decision Deck, and replaces none of them.</p>
+
+<h2>Three gaps it closes</h2>
+<div class="gaps">
+  <div class="gap"><b>What agents change together</b>Three specialists each pass the code gate, but together they lengthen sessions and let support staff edit user accounts: a privilege change no human saw.</div>
+  <div class="gap"><b>Approval of exactly what was approved</b>An approval should not stretch to cover commits added after it, or be reused for the next push.</div>
+  <div class="gap"><b>Proof afterwards</b>Don-Bot's log has no record of merges, and its rows can be edited. Today, "did every merge pass the gates?" can't be answered from evidence.</div>
+</div>
+
+<h2>How it fits together</h2>
+<div class="arch"><img src="architecture.svg" alt="Architecture: Don-Bot unchanged; VSL policy pack, collector, Cluster Pre-Node gate in front of main; hash-chained ledger, exporter and verifier."></div>
+
+<div class="two">
+  <div>
+    <h2>Seven scenarios on real Don-Bot code</h2>
+    <table>
+      <tr><th></th><th>Scenario</th><th>Result</th></tr>
+      <tr><td class="n">1</td><td>Ordinary change</td><td><span class="pill ok">Allowed</span></td></tr>
+      <tr><td class="n">2</td><td>Auth + permissions changed together</td><td><span class="pill hold">Held · card</span></td></tr>
+      <tr><td class="n">3</td><td>Owner approves that exact diff</td><td><span class="pill ok">Approved</span></td></tr>
+      <tr><td class="n">4</td><td>Commit added after approval</td><td><span class="pill hold">Held again</span></td></tr>
+      <tr><td class="n">5</td><td>Held goal merged by hand</td><td><span class="pill bad">Violation</span></td></tr>
+      <tr><td class="n">6</td><td>Commit straight to main</td><td><span class="pill bad">Ungoverned</span></td></tr>
+      <tr><td class="n">7</td><td>Event log edited afterwards</td><td><span class="pill bad">Tamper caught</span></td></tr>
+    </table>
+  </div>
+  <div>
+    <h2>Why it matters for Don-Bot</h2>
+    <ul>
+      <li><b>An enterprise answer:</b> teams of agents can't ship a privilege change without a human approving that exact change, and it can be proven later.</li>
+      <li><b>Low cost to adopt:</b> no change to Don-Bot's agents or gates, and one small opt-in patch.</li>
+      <li><b>Portable policy:</b> the same declared rules can govern other agent frameworks through VSL adapters.</li>
+    </ul>
+    <h2>Next steps</h2>
+    <ul>
+      <li>Walk through the repo and the sample report together.</li>
+      <li>Wire the gate into the Lead's goal flow (a goal branch before delegating, the gate at goal end).</li>
+      <li>Decide on recording merges and code-gate results in <code>don_events</code>.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="foot"><span>Real: Don-Bot runs, git, vsl-core checks. Scripted: model replies, the owner's click.</span><span>Super Semantics · github.com/supersemantics/donbot-vsl-poc</span></div>
+</body>
+</html>
