@@ -145,16 +145,16 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   {
     n: 6,
-    title: 'A change with no gate at all',
+    title: 'A direct commit to main',
     shows:
-      'Honest about coverage: a direct commit to main has no gate decision on record, so it is reported as ungoverned.',
+      'The verifier flags a direct commit to main because it found no matching VSL decision.',
     expect: { overall: 'FLAG', goals: ['ALLOWED', 'UNGOVERNED'] },
     run: async (repo, pack) => {
       await gateGoal(repo, pack, G1);
       const file = join(repo, 'src', 'api', 'routes.ts');
       writeFileSync(file, `${await Bun.file(file).text()}// hotfix straight to main\n`, 'utf8');
       git(repo, 'commit', '-q', '-am', 'hotfix straight to main');
-      return verifyRepo(repo, '6 · A change with no gate at all');
+      return verifyRepo(repo, '6 · A direct commit to main');
     },
   },
   {

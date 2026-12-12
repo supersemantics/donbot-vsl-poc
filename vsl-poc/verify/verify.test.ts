@@ -189,6 +189,10 @@ describe('verifier', () => {
     expect(r.overall).toBe('FLAG');
     expect(goalVerdicts(r)).toEqual(['VIOLATION']);
     expect(r.flags[0]).toContain('did not allow');
+    const html = renderReport([r]);
+    expect(html).toContain('>Violation<');
+    expect(html).toContain('<b>1</b><span>violations</span>');
+    expect(html).toContain('<b>0</b><span>missing VSL decisions</span>');
   });
 
   test('a direct commit to main with no gate is UNGOVERNED, not a violation: FLAG', async () => {
@@ -198,7 +202,7 @@ describe('verifier', () => {
     const r = await verifyRepo(repo);
     expect(r.overall).toBe('FLAG');
     expect(goalVerdicts(r)).toEqual(['UNGOVERNED']);
-    expect(r.flags).toEqual(['1 change(s) reached a branch with no gate decision on record']);
+    expect(r.flags).toEqual(['1 change(s) reached a branch without a recorded VSL decision']);
   });
 
   test('a Don-Bot event edited between two verifications is caught, and re-exporting does not hide it', async () => {
@@ -251,7 +255,7 @@ describe('verifier', () => {
       repoDir: 'C:/x',
       verifiedAt: '2026-12-01T00:00:00Z',
       overall: 'FLAG',
-      flags: ['1 change(s) reached a branch with no gate decision on record'],
+      flags: ['1 change(s) reached a branch without a recorded VSL decision'],
       integrity: {
         governanceLedger: null,
         exportChain: true,
@@ -286,7 +290,11 @@ describe('verifier', () => {
     const html = renderReport([r]);
     expect(html).not.toContain('<script>alert(1)</script>');
     expect(html).toContain('&lt;script&gt;');
-    expect(html).toContain('Ungoverned');
+    expect(html).toContain('>No VSL decision recorded<');
+    expect(html).not.toContain('>Ungoverned<');
+    expect(html).toContain('No VSL ledger available for verification');
+    expect(html).toContain('<b>1</b><span>missing VSL decisions</span>');
+    expect(html).toContain('<b>0</b><span>violations</span>');
     expect(html).toContain('>FLAG<');
     expect(html).not.toMatch(/<script[\s>]/);
   });
