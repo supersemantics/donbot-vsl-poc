@@ -48,11 +48,11 @@ Don-Bot checks each specialist's work thoroughly, and this POC relies on that:
 | 3 | The owner approves that exact change | PASS · Approved | The approval covers the exact diff. A push then needs its own approval for that commit, usable once. |
 | 4 | A commit added after the approval | PASS · Held + Superseded | The late commit never reaches main. The old approval does not carry over. |
 | 5 | The held goal is merged by hand | FLAG · **Violation** | Going around the gate is caught from git, without trusting the runtime. |
-| 6 | A commit made straight to main | FLAG · **Ungoverned** | The report names what no gate covered, instead of hiding it. |
+| 6 | A commit made straight to main | FLAG · **No VSL decision recorded** | The verifier found no matching VSL decision for the commit. |
 | 7 | A Don-Bot event row is edited afterwards | FLAG · edited row caught | Don-Bot's own log becomes tamper-evident. |
 
 What the verdicts mean:
-- **Ungoverned:** a change reached a branch with no gate decision on record. Don-Bot's own checks may well have run, but nothing records them.
+- **No VSL decision recorded** (`UNGOVERNED` in JSON) means the verifier found a change without a matching VSL decision. Don-Bot's own checks may still have run.
 - **Violation:** a change ran *after* a gate decision that did not allow it.
 
 ## Run it

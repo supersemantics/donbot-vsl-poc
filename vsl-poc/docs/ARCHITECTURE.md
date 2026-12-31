@@ -25,7 +25,7 @@ The POC relies on all of these and replaces none of them. The only change to Don
 | --- | --- | --- |
 | Governance ledger | `vsl-poc/evidence/` | A vsl-core hash-chained, append-only ledger of handovers, Don-Bot code-gate verdicts (recorded, never re-run), holds, approvals, rejections and merges. The gate writes its own records while it holds the Writer Lease. |
 | Exporter | `vsl-poc/exporter/` | Rebuilds the story independently, so no single writer has to be trusted. It takes the ledger (after checking its chain), **git** (the only record of merges, since Don-Bot's event log has none) and Don-Bot's `don_events` rows and cards, each fingerprinted. A merge that went around the gate shows up because git has it and the ledger doesn't. |
-| Verifier + report | `vsl-poc/verify/` | Uses vsl-core's enforcement check (did every gate come before its action?) to give each goal a verdict: **Allowed, Approved, Held, Denied, Superseded, Ungoverned** (no gate on record) or **Violation** (ran after a gate said no). It also checks integrity: both chains, Don-Bot rows edited since any earlier export, and merges the ledger records that git doesn't have. |
+| Verifier + report | `vsl-poc/verify/` | Uses vsl-core's enforcement check (did every gate come before its action?) to give each goal a verdict: **Allowed, Approved, Held, Denied, Superseded, No VSL decision recorded** (API value `UNGOVERNED`) or **Violation** (ran after a gate said no). It also checks integrity: both chains, Don-Bot rows edited since any earlier export, and merges the ledger records that git doesn't have. |
 
 ## How one sensitive goal flows
 

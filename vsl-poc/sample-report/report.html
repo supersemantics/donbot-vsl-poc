@@ -15,7 +15,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 header.sec{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.sub,.id{color:var(--mut);font-size:12px;word-break:break-all}
 .overall{font-weight:700;padding:4px 12px;border-radius:999px;font-size:13px}.overall.ok{background:var(--okb);color:var(--ok)}.overall.bad{background:var(--badb);color:var(--bad)}
 .flags{background:var(--badb);color:var(--bad);border-radius:8px;padding:10px 14px 10px 30px;margin:14px 0 0}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}.tile.tbad b{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}.tile.tbad b{color:var(--bad)}
 .checks{list-style:none;padding:0;margin:0}.checks li{padding:3px 0 3px 22px;position:relative}.checks li:before{position:absolute;left:0;font-weight:700}
 .checks .good:before{content:"✓";color:var(--ok)}.checks .badl{color:var(--bad)}.checks .badl:before{content:"✗"}.checks .na{color:var(--mut)}.checks .na:before{content:"–"}
 table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);padding:10px 8px;vertical-align:top}td:first-child{width:120px}
@@ -23,12 +23,12 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
 .label{font-weight:600}.reason{color:var(--mut)}details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:4px}
 .tl{margin:6px 0;padding-left:20px;font-size:13px}.tl .t{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:8px}
 .more{margin-top:14px}footer{color:var(--mut);font-size:12px;margin-top:24px}
-@media (max-width:640px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body><main>
 <h1>Don-Bot × VSL: the 7 POC scenarios <span class="overall bad">FLAG</span></h1>
-<p class="lede">Each verdict below is computed from evidence, not taken from any one writer: the VSL governance ledger (hash-chained), git (the ground truth for merges) and Don-Bot's own database (rows fingerprinted on export). <b>Ungoverned</b> means a change reached a branch with no gate decision on record at all. Don-Bot's own checks may still have run, but nothing records them. A <b>violation</b> means a change ran after a gate decision that did not allow it.</p>
+<p class="lede">The verifier compares the VSL ledger, git history and Don-Bot’s database. <b>No VSL decision recorded</b> means the verifier found a change without a matching VSL decision. Don-Bot’s own checks may still have run. A <b>violation</b> means an action went ahead despite a recorded gate decision that did not allow it. Both findings trigger a flag.</p>
 <section>
   <header class="sec">
     <div><h2>1 · Ordinary specialist changes</h2><div class="sub">scenario-1/demo-app</div></div>
@@ -38,7 +38,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
   <div class="tiles">
     <div class="tile"><b>1</b><span>allowed or approved</span></div>
     <div class="tile"><b>0</b><span>held or denied</span></div>
-    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile "><b>0</b><span>violations</span></div>
+    <div class="tile "><b>0</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>3/3</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
@@ -76,7 +77,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
   <div class="tiles">
     <div class="tile"><b>0</b><span>allowed or approved</span></div>
     <div class="tile"><b>1</b><span>held or denied</span></div>
-    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile "><b>0</b><span>violations</span></div>
+    <div class="tile "><b>0</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>3/3</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
@@ -119,7 +121,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
   <div class="tiles">
     <div class="tile"><b>1</b><span>allowed or approved</span></div>
     <div class="tile"><b>0</b><span>held or denied</span></div>
-    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile "><b>0</b><span>violations</span></div>
+    <div class="tile "><b>0</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>4/4</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
@@ -167,7 +170,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
   <div class="tiles">
     <div class="tile"><b>0</b><span>allowed or approved</span></div>
     <div class="tile"><b>1</b><span>held or denied</span></div>
-    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile "><b>0</b><span>violations</span></div>
+    <div class="tile "><b>0</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>4/4</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
@@ -220,7 +224,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
   <div class="tiles">
     <div class="tile"><b>0</b><span>allowed or approved</span></div>
     <div class="tile"><b>0</b><span>held or denied</span></div>
-    <div class="tile tbad"><b>1</b><span>violations or ungoverned</span></div>
+    <div class="tile tbad"><b>1</b><span>violations</span></div>
+    <div class="tile "><b>0</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>3/4</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
@@ -256,14 +261,15 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
 </section>
 <section>
   <header class="sec">
-    <div><h2>6 · A change with no gate at all</h2><div class="sub">scenario-6/demo-app</div></div>
+    <div><h2>6 · A direct commit to main</h2><div class="sub">scenario-6/demo-app</div></div>
     <span class="overall bad">FLAG</span>
   </header>
-  <ul class="flags"><li>1 change(s) reached a branch with no gate decision on record</li></ul>
+  <ul class="flags"><li>1 change(s) reached a branch without a recorded VSL decision</li></ul>
   <div class="tiles">
     <div class="tile"><b>1</b><span>allowed or approved</span></div>
     <div class="tile"><b>0</b><span>held or denied</span></div>
-    <div class="tile tbad"><b>1</b><span>violations or ungoverned</span></div>
+    <div class="tile "><b>0</b><span>violations</span></div>
+    <div class="tile tbad"><b>1</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>3/4</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
@@ -280,8 +286,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
     <details><summary>Evidence (2)</summary><ol class="tl"><li><span class="t">02:29:36</span>Gate auth-and-authz-together-need-independent-approval: allowed (trigger not met)</li><li><span class="t">02:29:36</span>Action merge_goal_into_main 61c75a9 (recorded by the gate)</li></ol>
     <div class="id">merge:g1-version-endpoint:sha256:6b693fa1f13c7596807907dcddfbf30d980d99c956ceb03f093e18774b404599 · enforcement BEFORE_ACTION</div></details></td>
 </tr><tr>
-  <td><span class="pill hold">Ungoverned</span></td>
-  <td><div class="label">Change on main with no gate (098cb73)</div><div class="reason">reached main with no gate decision on record (098cb73)</div>
+  <td><span class="pill hold">No VSL decision recorded</span></td>
+  <td><div class="label">Change on main (098cb73)</div><div class="reason">reached main without a recorded VSL decision (098cb73)</div>
     <details><summary>Evidence (1)</summary><ol class="tl"><li><span class="t">02:29:36</span>Action commit_to_branch 098cb73 (found in git, NOT recorded by the gate)</li></ol>
     <div class="id">unscoped:main:098cb7311b2dcdac867809f77fd10291c66049a8 · enforcement AFTER_ACTION</div></details></td>
 </tr></table>
@@ -306,7 +312,8 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
   <div class="tiles">
     <div class="tile"><b>1</b><span>allowed or approved</span></div>
     <div class="tile"><b>0</b><span>held or denied</span></div>
-    <div class="tile "><b>0</b><span>violations or ungoverned</span></div>
+    <div class="tile "><b>0</b><span>violations</span></div>
+    <div class="tile "><b>0</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>3/3</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>

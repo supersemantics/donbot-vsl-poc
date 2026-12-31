@@ -11,7 +11,7 @@
  *   4. reports integrity: governance ledger chain, export chain, edited or deleted
  *      Don-Bot rows, and merges the ledger claims that git does not have.
  *
- * Overall FLAG on any VIOLATION or integrity failure; otherwise PASS. Open holds are
+ * Overall FLAG on VIOLATION, UNGOVERNED or integrity failure; otherwise PASS. Open holds are
  * listed, not failed: holding is the gate working.
  */
 import { existsSync, readdirSync } from 'node:fs';
@@ -30,7 +30,7 @@ export type Verdict =
   | 'HELD'
   | 'DENIED'
   | 'SUPERSEDED'
-  /** Reached a branch with no gate decision on record at all (e.g. Don-Bot today). */
+  /** The verifier found no matching VSL decision for this change. */
   | 'UNGOVERNED'
   /** Ran after a gate decision that did not allow it. */
   | 'VIOLATION'
@@ -102,7 +102,7 @@ function labelFor(kind: DecisionKind, decisionId: string): string {
   if (kind === 'step') return `Specialist step ${parts[2] ?? ''} into the goal branch`;
   if (kind === 'push') return `Push ${shortSha(parts[2])}`;
   if (kind === 'tool') return `Tool call ${parts[2] ?? ''} (Don-Bot ${parts[1] ?? ''})`;
-  return `Change on ${parts[1] ?? '?'} with no gate (${shortSha(parts[2])})`;
+  return `Change on ${parts[1] ?? '?'} (${shortSha(parts[2])})`;
 }
 
 const isGate = (e: LedgerEntry) =>
@@ -166,7 +166,7 @@ export function classify(
     const sha = shortSha(a?.payload.commit ?? a?.payload.merge_commit);
     if (gates.length === 0) {
       verdict = 'UNGOVERNED';
-      reason = `reached ${String(a?.payload.branch ?? 'the branch')} with no gate decision on record (${sha})`;
+      reason = `reached ${String(a?.payload.branch ?? 'the branch')} without a recorded VSL decision (${sha})`;
     } else {
       verdict = 'VIOLATION';
       reason = `ran although the last gate decision before it did not allow it (${sha})`;
@@ -277,7 +277,7 @@ export async function verifyRepo(repoDirIn: string, label?: string): Promise<Rep
   if (violations.length)
     flags.push(`${violations.length} action(s) ran after a gate decision that did not allow them`);
   if (ungoverned.length)
-    flags.push(`${ungoverned.length} change(s) reached a branch with no gate decision on record`);
+    flags.push(`${ungoverned.length} change(s) reached a branch without a recorded VSL decision`);
   if (integrity.governanceLedger === false)
     flags.push('the governance ledger was edited (hash chain broken)');
   if (!integrity.exportChain) flags.push('the export chain is broken');

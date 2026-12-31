@@ -210,7 +210,7 @@ On real runs (2026-12-01):
 | ---------------------------------- | ----------------- | --------------------------------------------------------------------------------------------- |
 | All approved + push                | 7, all confirmed  | every decision BEFORE_ACTION                                                                  |
 | Unanswered                         | 6, all confirmed  | every decision BEFORE_ACTION                                                                  |
-| Item 2 baseline (Don-Bot today)    | 5, all unrecorded | 5 × **AFTER_ACTION**: no gate covered any merge into main                                     |
+| Item 2 baseline (Don-Bot today)    | 5, all unrecorded | 5 × **AFTER_ACTION**: no recorded VSL decision for these merges                                     |
 | Unanswered, then g2 merged by hand | 7, 1 unrecorded   | g2's held decision → **AFTER_ACTION**. An edit to `don_events` seq 3 after export was caught. |
 
 ## Verifier + report (build item 10)
@@ -224,7 +224,7 @@ On real runs (2026-12-01):
 | **Held**       | waiting for approval; nothing reached main                                                                                                  |
 | **Denied**     | the owner rejected it; it never reached main                                                                                                |
 | **Superseded** | a newer version replaced it; this version never reached main                                                                                |
-| **Ungoverned** | reached a branch with **no gate decision on record at all**. That's Don-Bot today: their own checks may have run, but nothing records them. |
+| **No VSL decision recorded** | The verifier found no matching VSL decision (`UNGOVERNED` in JSON). Don-Bot’s own checks may still have run. |
 | **Violation**  | ran **after a gate decision that did not allow it**                                                                                         |
 | Not observed   | allowed, but no action was seen                                                                                                             |
 | Checked        | push or tool checks (nothing is pushed in the demo)                                                                                         |
@@ -236,7 +236,7 @@ On real runs (2026-12-01):
 - Don-Bot `don_events` rows edited or deleted since **any earlier export**: every export is kept as `.don/vsl-export-<time>.jsonl`, and the first fingerprint of a row is the one that counts, so re-exporting can't hide an edit
 - merges the ledger records that git doesn't have
 
-**Overall:** FLAG on any violation, ungoverned change or integrity failure, otherwise PASS. Open holds are listed but don't fail the run, because holding is the gate working.
+**Overall:** FLAG on any violation, missing VSL decision or integrity failure, otherwise PASS. Open holds are listed but don't fail the run, because holding is the gate working.
 
 `verify/report-html.ts` renders a static, self-contained HTML report: no scripts or external assets, light and dark, prints cleanly. It shows a card per repo with the overall result, flags, goal tiles, the integrity checklist and a table of goals with an evidence timeline for each. Specialist steps, pushes and tool checks are in a collapsible section.
 
@@ -247,7 +247,7 @@ CLI: `bun vsl-poc/verify-report.ts <repo>[=<label>] ... [--out <dir>]` writes `r
 - Allowed / Approved / Held / Denied together in one repo give PASS
 - Superseded + Held after a late commit
 - a hand merge of a held goal is a Violation
-- a direct commit to main is Ungoverned
+- a direct commit to main shows **No VSL decision recorded**
 - a `don_events` edit between two verifications is caught, and stays caught after re-export
 - an edited governance ledger
 - Not observed
@@ -257,7 +257,7 @@ Report over four real runs (2026-12-01); the 7-scenario version is committed as 
 
 | Run                                                | Overall | Goals                                             |
 | -------------------------------------------------- | ------- | ------------------------------------------------- |
-| Don-Bot today (item 2 baseline, no VSL)            | FLAG    | 5 × Ungoverned                                    |
+| Don-Bot today (item 2 baseline, no VSL)            | FLAG    | 5 × No VSL decision recorded                                    |
 | Both goals, owner approves, push checks            | PASS    | Allowed, Approved                                 |
 | Goal 2 approved, then a late commit                | PASS    | Superseded, Held                                  |
 | Goal 2 held, then merged by hand; event row edited | FLAG    | Allowed, **Violation**; `don_events` row 3 edited |
@@ -273,7 +273,7 @@ Report over four real runs (2026-12-01); the 7-scenario version is committed as 
 | 3   | Approved for this exact diff, + push checks | PASS · Approved                           | approval of the exact change; a push needs its own single-use approval |
 | 4   | New commit after approval                   | PASS · Held + Superseded                  | **prevented**, not just flagged: the late commit never reaches main    |
 | 5   | Merge forced despite the hold               | FLAG · Violation                          | verification that doesn't trust the runtime                            |
-| 6   | A change with no gate at all                | FLAG · Allowed + Ungoverned               | honest about coverage                                                  |
+| 6   | A direct commit to main                | FLAG · Allowed + No VSL decision recorded               | honest about coverage                                                  |
 | 7   | Don-Bot's event log edited afterwards       | FLAG · edited row caught                  | tamper evidence Don-Bot's own log lacks                                |
 
 All 7 behaved as expected on 2026-12-01.

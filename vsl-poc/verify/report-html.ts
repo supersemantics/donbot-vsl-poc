@@ -16,7 +16,7 @@ const VERDICT_TEXT: Record<Verdict, string> = {
   HELD: 'Held',
   DENIED: 'Denied',
   SUPERSEDED: 'Superseded',
-  UNGOVERNED: 'Ungoverned',
+  UNGOVERNED: 'No VSL decision recorded',
   VIOLATION: 'Violation',
   NOT_OBSERVED: 'Not observed',
   CHECKED: 'Checked',
@@ -76,12 +76,13 @@ function repoSection(r: RepoVerification, options: ReportOptions): string {
   <div class="tiles">
     <div class="tile"><b>${count('ALLOWED') + count('APPROVED')}</b><span>allowed or approved</span></div>
     <div class="tile"><b>${count('HELD') + count('DENIED')}</b><span>held or denied</span></div>
-    <div class="tile ${count('VIOLATION') + count('UNGOVERNED') ? 'tbad' : ''}"><b>${count('VIOLATION') + count('UNGOVERNED')}</b><span>violations or ungoverned</span></div>
+    <div class="tile ${count('VIOLATION') ? 'tbad' : ''}"><b>${count('VIOLATION')}</b><span>violations</span></div>
+    <div class="tile ${count('UNGOVERNED') ? 'tbad' : ''}"><b>${count('UNGOVERNED')}</b><span>missing VSL decisions</span></div>
     <div class="tile"><b>${r.confirmedActions}/${r.gitActions}</b><span>git actions confirmed</span></div>
   </div>
   <h3>Integrity</h3>
   <ul class="checks">
-    ${check(i.governanceLedger, 'Governance ledger hash chain intact', 'Governance ledger was edited: hash chain broken', 'No governance ledger: no VSL gate ran')}
+    ${check(i.governanceLedger, 'Governance ledger hash chain intact', 'Governance ledger was edited: hash chain broken', 'No VSL ledger available for verification')}
     ${check(i.exportChain, 'Export hash chain intact', 'Export hash chain broken')}
     ${check(i.earlierExportsChecked === 0 ? null : i.editedDonEvents.length + i.deletedDonEvents.length === 0, `Don-Bot event rows unchanged since ${i.earlierExportsChecked} earlier export(s)`, `Don-Bot event rows changed after export: edited ${i.editedDonEvents.join(', ') || 'none'}, deleted ${i.deletedDonEvents.join(', ') || 'none'}`, 'First export: Don-Bot rows anchored now, checked on the next run')}
     ${check(i.recordedNotInGit.length === 0, 'Every merge the ledger records is in git', `Ledger records merges git does not have: ${i.recordedNotInGit.map((s) => s.slice(0, 7)).join(', ')}`)}
@@ -115,7 +116,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 header.sec{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.sub,.id{color:var(--mut);font-size:12px;word-break:break-all}
 .overall{font-weight:700;padding:4px 12px;border-radius:999px;font-size:13px}.overall.ok{background:var(--okb);color:var(--ok)}.overall.bad{background:var(--badb);color:var(--bad)}
 .flags{background:var(--badb);color:var(--bad);border-radius:8px;padding:10px 14px 10px 30px;margin:14px 0 0}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}.tile.tbad b{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}.tile.tbad b{color:var(--bad)}
 .checks{list-style:none;padding:0;margin:0}.checks li{padding:3px 0 3px 22px;position:relative}.checks li:before{position:absolute;left:0;font-weight:700}
 .checks .good:before{content:"✓";color:var(--ok)}.checks .badl{color:var(--bad)}.checks .badl:before{content:"✗"}.checks .na{color:var(--mut)}.checks .na:before{content:"–"}
 table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);padding:10px 8px;vertical-align:top}td:first-child{width:120px}
@@ -123,12 +124,12 @@ table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);pa
 .label{font-weight:600}.reason{color:var(--mut)}details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:4px}
 .tl{margin:6px 0;padding-left:20px;font-size:13px}.tl .t{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:8px}
 .more{margin-top:14px}footer{color:var(--mut);font-size:12px;margin-top:24px}
-@media (max-width:640px){.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body><main>
 <h1>${esc(title)} <span class="overall ${overall === 'PASS' ? 'ok' : 'bad'}">${overall}</span></h1>
-<p class="lede">Each verdict below is computed from evidence, not taken from any one writer: the VSL governance ledger (hash-chained), git (the ground truth for merges) and Don-Bot's own database (rows fingerprinted on export). <b>Ungoverned</b> means a change reached a branch with no gate decision on record at all. Don-Bot's own checks may still have run, but nothing records them. A <b>violation</b> means a change ran after a gate decision that did not allow it.</p>
+<p class="lede">The verifier compares the VSL ledger, git history and Don-Bot’s database. <b>No VSL decision recorded</b> means the verifier found a change without a matching VSL decision. Don-Bot’s own checks may still have run. A <b>violation</b> means an action went ahead despite a recorded gate decision that did not allow it. Both findings trigger a flag.</p>
 ${repos.map((r) => repoSection(r, options)).join('\n')}
 <footer>Generated ${esc(new Date().toISOString())} by vsl-poc/verify. Computed with @supersemantics/vsl-core 0.3.0 (VerbaLedger.enforcement, verifyIntegrity).</footer>
 </main></body></html>
